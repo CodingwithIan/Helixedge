@@ -296,31 +296,27 @@
     </main>
 
     <script>
-      // Prototype Navigation System - HelixEdge
-      const pages = [
-        "landing.html",
-        "sign_in.html",
-        "sign_up.html",
-        "sample_upload.html",
-        "mode_A.html",
-        "mode_B.html",
-        "clinical_report.html",
-        "MoH.html",
-      ];
+  // Prototype Navigation System - HelixEdge
+  const pages = [
+    'landing.html',
+    'sign_in.html',
+    'sign_up.html',
+    'sample_upload.html',
+    'patient_list.html',
+    'mode_A.html',
+    'mode_B.html',
+    'report.html',
+    'clinical_report.html',
+    'MoH.html'
+  ];
 
-      document.addEventListener("keydown", (e) => {
-        let currentPage =
-          window.location.pathname.split("/").pop() || "landing.html";
-        let currentIndex = pages.indexOf(currentPage);
-
-        if (currentIndex === -1) return;
-
-        if (e.key === "ArrowRight" && currentIndex < pages.length - 1) {
-          window.location.href = pages[currentIndex + 1];
-        } else if (e.key === "ArrowLeft" && currentIndex > 0) {
-          window.location.href = pages[currentIndex - 1];
-        }
-      });
-    </script>
-  </body>
+  document.addEventListener('keydown', (e) => {
+    const current = window.location.pathname.split('/').pop() || 'landing.html';
+    const idx = pages.indexOf(current);
+    if(idx === -1) return;
+    if(e.key === 'ArrowRight' && idx < pages.length - 1) window.location.href = pages[idx + 1];
+    if(e.key === 'ArrowLeft' && idx > 0) window.location.href = pages[idx - 1];
+  });
+</script>
+</body>
 </html>
