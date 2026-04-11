@@ -1,0 +1,69 @@
+
+***
+
+# HelixEdge: Project Identity & Visual Standards
+
+## 1. Core Purpose & Mission
+
+HelixEdge is a tactical, build-and-flip genomic surveillance platform developed specifically for the Hult Prize. Its mission is to empower resource-constrained clinics in developing regions (starting with rural Kenya) to make rapid, accurate, and offline diagnostic decisions, directly addressing the global threat of Antimicrobial Resistance (AMR). By providing immediate, local pathogen identification and clinically actionable treatment guidance, HelixEdge moves beyond empirical prescribing, ensuring patients receive the right treatment instantly, saving lives and reducing antibiotic misuse.
+
+* **Objective:** Develop a high-conviction, low-resource-optimized MVP.
+* **Strategy:** Validate the technology and business case through the Hult Prize, then target B2G (Government) or NGO acquisition for rapid deployment and impact.
+
+## 2. Brand Ethos & Vibe
+
+* **Core Vibe:** Authoritative Clinical Calm
+* **Contrasting Previous Identity:** Replaces the "experimental cybersecurity hacker terminal" feel with stability, clarity, and precision. It should project the reliability of trusted medical equipment rather than the volatility of experimental software.
+* **Ergonomic Goal:** Reduce cognitive load for all users, particularly in high-stress clinical situations.
+
+## 3. Visual Identity
+
+### A. Logo Concept
+
+The HelixEdge logo is a refined horizontal composition that balances biological science with computational efficiency and medical trust.
+
+* **Icon (The Double Helix):** A stylized, geometric, vector-based 2D double helix that intertwines a **Surgical Teal** (#0D9488) strand (representing clinical healing and health) with a **Deep Slate** (#1E293B) strand (representing computational foundation and technology). One strand is rendered with interlocking facets for data precision, while the overall form is smooth and structured, suggesting stability.
+* **Logotype:**
+    * **Text:** "HelixEdge" in semi-bold **Inter** typeface, positioned to the right of the icon.
+    * **Coloration & Emphasis:** "Helix" is in **Surgical Teal**, emphasizing the biological function and innovation. "Edge" is in **Deep Slate**, highlighting computational power at the point of care. Standard sentence case is used for a softer, more professional tone.
+* **Overall Aesthetic:** Clean, symmetrical, and sophisticated, avoiding complex shadows or hyper-realistic textures.
+
+### B. Color Palette: "Resilient Slate & Surgical Teal"
+
+This professional palette avoids harsh pure whites and blacks to prevent eye fatigue, instead using slate grays and a calming yet distinct teal for clinical environments.
+
+| Color Category | Color Name | Hex Code | Description & Use |
+| :--- | :--- | :--- | :--- |
+| **Primary Base** | Clinical Off-White | `#F8FAFC` | Light mode base color. Mutes glare while maintaining sterility. |
+| **Primary Base** | Deep Slate | `#1E293B` | Dark mode base color / foundation. A rich, dark navy-gray, professional and calming. |
+| **Primary Accent** | Surgical Teal | `#0D9488` | Trustworthy medical technology. Used for primary buttons and active states. |
+| **Semantic: Critical** | Softened Crimson | `#EF4444` | Clear AMR alert/danger indication, not overly aggressive. |
+| **Semantic: Warning**| Clinical Amber | `#F59E0B` | Intermediate status/warning. |
+| **Semantic: Clear** | Emerald | `#10B981` | Positive outcomes, susceptible results, safe prescriptions. |
+| **Text (Light Mode)** | Slate 900 | `#0F172A` | Soft primary text color on light backgrounds. |
+| **Text (Dark Mode)** | Slate 100 | `#F1F5F9` | Crisp off-white text on dark backgrounds. |
+| **Structural** | Slate 300 | `#CBD5E1` | Subtle borders and dividers. |
+
+### C. Typography
+
+* **Primary Typeface:** **Inter** (or suitable equivalent like Roboto).
+* **Use Case:** Highly legible for all text, numbers, and data tables.
+* **Aesthetics:** Modern, clean, and universally readable. Use font *weight* (e.g., Bold vs. Regular) for hierarchy, moving away from aggressive all-caps headings.
+
+## 4. Operational Context & Constraints
+
+The HelixEdge identity is fundamentally tied to its physical and operational reality, demanding specific technical and UX decisions:
+
+* **Architecture:** Optimized C++/Rust backend (for performance and memory safety).
+* **Deployment:** **Offline, local compute.** Absolutely no dependence on internet connectivity. Operates natively on low-end, off-grid laptops.
+* **Hardware Floor:** Lenovo ThinkPad T450s (Core i5, **4GB RAM**, 500GB SSD, rural Kenyan environment).
+* **Design Constraints:** Ruthlessly adhere to low-resource requirements. Use native C++/Rust calls where possible, minimal lightweight frontend wrappers (e.g., Flutter/native views, *not* heavy Electron apps). Data is stored in compressed formats (CRAM, embedded SQLite).
+* **User Modes:**
+    * **Mode A (Clinical/Nurse):** Extremely simple, data-minimal "Traffic Light" interface for high-stress, rapid triage and decision making. Large, clear pathogen identification and immediate, actionable treatment protocols.
+    * **Mode B (Researcher/Lab Tech):** More detailed but still streamlined interface for viewing genomic metrics (read depth, quality scores, resistance genes) and advanced surveillance data, accessible only to authorized personnel/devices.
+* **Role Boundaries:** Maintain strict boundaries: You focus on performance (backend/compute), Lensen focuses on biological/clinical accuracy, and the third team member manages the high-impact pitch delivery and commercial packaging.
+* **Investment Case:** High-conviction deep-tech solution with validated clinical impact, operational efficiency, and a clear tactical exit strategy (Hult Prize -> Acquisition).
+
+***
+
+

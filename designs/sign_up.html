@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HelixEdge - Institutional Signup</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0ea498",
+                        "background-light": "#f6f8f8",
+                        "background-dark": "#102220",
+                        "deep-slate": "#1E293B",
+                        "clinical-white": "#F8FAFC",
+                        "text-primary": "#0F172A",
+                        "border-muted": "#94A3B8",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"],
+                        "sans": ["Inter", "sans-serif"],
+                        "mono": ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", "monospace"],
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px",
+                        "sm": "0px",
+                        "md": "0px",
+                        "lg": "0px",
+                        "xl": "0px",
+                        "2xl": "0px",
+                        "3xl": "0px",
+                        "full": "0px",
+                    },
+                    boxShadow: {
+                        "sm": "none",
+                        DEFAULT: "none",
+                        "md": "none",
+                        "lg": "none",
+                        "xl": "none",
+                        "2xl": "none",
+                        "inner": "none",
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.clinical-white');
+            color: theme('colors.text-primary');
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Reset autofill styles to match flat design */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus, 
+        input:-webkit-autofill:active{
+            -webkit-box-shadow: 0 0 0 30px theme('colors.clinical-white') inset !important;
+            -webkit-text-fill-color: theme('colors.text-primary') !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .dark-autofill:-webkit-autofill,
+        .dark-autofill:-webkit-autofill:hover, 
+        .dark-autofill:-webkit-autofill:focus, 
+        .dark-autofill:-webkit-autofill:active{
+            -webkit-box-shadow: 0 0 0 30px theme('colors.deep-slate') inset !important;
+            -webkit-text-fill-color: theme('colors.clinical-white') !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center font-sans tracking-tight bg-clinical-white selection:bg-primary selection:text-white">
+<!-- Minimal Back Button (Back-to-Main Exception) -->
+<div class="fixed top-0 left-0 w-full h-16 flex items-center px-8 border-b border-border-muted/30 bg-clinical-white z-50">
+<button class="flex items-center gap-2 text-text-primary hover:text-primary transition-colors font-medium text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:ring-offset-2 focus:ring-offset-clinical-white p-1" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="arrow_back">arrow_back</span>
+            Return to login
+        </button>
+</div>
+<!-- Main Centered Layout -->
+<main class="w-full max-w-[600px] px-4 pt-20 pb-12 mx-auto flex flex-col items-center">
+<!-- Header Section -->
+<header class="w-full text-center mb-10">
+<h1 class="text-[32px] font-bold tracking-tight text-text-primary leading-tight mb-2">Institutional Registration</h1>
+<p class="text-text-primary/70 text-base">Secure clinical access provisioning.</p>
+</header>
+<!-- Form Panel -->
+<div class="w-full bg-deep-slate border border-border-muted p-8 sm:p-10">
+<form action="#" class="flex flex-col gap-6" method="POST">
+<!-- 2-Column Grid: Name -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+<div class="flex flex-col gap-2">
+<label class="text-xs font-medium text-clinical-white/80 uppercase tracking-wider" for="first_name">First name</label>
+<input class="dark-autofill w-full h-12 bg-deep-slate text-clinical-white border border-border-muted/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none px-4 text-base transition-colors" id="first_name" name="first_name" placeholder="e.g. Sarah" required="" type="text"/>
+</div>
+<div class="flex flex-col gap-2">
+<label class="text-xs font-medium text-clinical-white/80 uppercase tracking-wider" for="last_name">Last name</label>
+<input class="dark-autofill w-full h-12 bg-deep-slate text-clinical-white border border-border-muted/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none px-4 text-base transition-colors" id="last_name" name="last_name" placeholder="e.g. Connor" required="" type="text"/>
+</div>
+</div>
+<!-- Single Column: Email -->
+<div class="flex flex-col gap-2">
+<label class="text-xs font-medium text-clinical-white/80 uppercase tracking-wider" for="email">Institutional email</label>
+<input class="dark-autofill w-full h-12 bg-deep-slate text-clinical-white border border-border-muted/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none px-4 text-base transition-colors" id="email" name="email" placeholder="name@hospital.org" required="" type="email"/>
+</div>
+<!-- Single Column: Password -->
+<div class="flex flex-col gap-2">
+<label class="text-xs font-medium text-clinical-white/80 uppercase tracking-wider" for="password">Password</label>
+<input class="dark-autofill w-full h-12 bg-deep-slate text-clinical-white border border-border-muted/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none px-4 text-base transition-colors" id="password" name="password" placeholder="••••••••" required="" type="password"/>
+</div>
+<!-- Divider -->
+<hr class="border-border-muted/30 my-2"/>
+<!-- 2-Column Grid: Institution Details -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+<div class="flex flex-col gap-2">
+<label class="text-xs font-medium text-clinical-white/80 uppercase tracking-wider" for="institution">Institution name</label>
+<input class="dark-autofill w-full h-12 bg-deep-slate text-clinical-white border border-border-muted/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none px-4 text-base transition-colors" id="institution" name="institution" placeholder="Medical Center" required="" type="text"/>
+</div>
+<div class="flex flex-col gap-2">
+<label class="text-xs font-medium text-clinical-white/80 uppercase tracking-wider" for="department">Department</label>
+<input class="dark-autofill w-full h-12 bg-deep-slate text-clinical-white border border-border-muted/50 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none px-4 text-base transition-colors" id="department" name="department" placeholder="e.g. Infectious Disease" required="" type="text"/>
+</div>
+</div>
+<!-- Security Notice -->
+<div class="mt-4 flex items-start gap-3 p-4 border border-border-muted/20 bg-clinical-white/5">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5" data-icon="lock" data-weight="fill" style="font-variation-settings: 'FILL' 1;">lock</span>
+<p class="text-[12px] leading-relaxed text-clinical-white/70 font-mono">
+                        End-to-end encrypted. Compliant with HIPAA and regional AMR data surveillance protocols.
+                    </p>
+</div>
+<!-- Submit Action -->
+<div class="mt-2">
+<button class="w-full h-12 bg-primary hover:bg-primary/90 text-white font-medium text-sm transition-colors border border-transparent focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-deep-slate flex items-center justify-center gap-2 group" type="submit">
+                        [Register institution]
+                        <span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity transform -translate-x-2 group-hover:translate-x-0" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</form>
+</div>
+<!-- Footer Links -->
+<div class="mt-8 text-center text-sm text-text-primary/60">
+<p>Need assistance? <a class="text-primary hover:underline font-medium focus:outline-none focus:ring-1 focus:ring-primary px-1" href="#">Contact IT Support</a></p>
+</div>
+</main>
+</body></html>

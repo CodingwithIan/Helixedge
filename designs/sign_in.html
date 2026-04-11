@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HelixEdge - Login</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#0ea498",
+          "background-light": "#f6f8f8",
+          "background-dark": "#102220",
+          "surgical-teal": "#0D9488",
+          "deep-slate": "#1E293B",
+          "clinical-white": "#F8FAFC",
+          "text-primary": "#0F172A",
+          "muted-border": "#94A3B8",
+          "safe": "#10B981",
+          "warning": "#F59E0B",
+          "alert": "#EF4444"
+        },
+        fontFamily: {
+          "display": ["Inter", "sans-serif"],
+          "sans": ["Inter", "sans-serif"]
+        },
+        borderRadius: {"DEFAULT": "0px", "none": "0px", "sm": "0px", "md": "0px", "lg": "0px", "xl": "0px", "2xl": "0px", "3xl": "0px", "full": "0px"},
+      },
+    },
+  }
+</script>
+<style>
+  body {
+    font-family: 'Inter', sans-serif;
+  }
+</style>
+</head>
+<body class="bg-clinical-white text-text-primary min-h-screen flex flex-col font-sans antialiased overflow-hidden">
+<!-- Minimal Header for Focused View -->
+<header class="absolute top-0 left-0 w-full p-8 flex justify-start z-10">
+<button aria-label="Go back" class="flex items-center justify-center text-text-primary hover:text-surgical-teal transition-colors focus:outline-none cursor-pointer">
+<span class="material-symbols-outlined text-[24px]" data-icon="arrow_back">arrow_back</span>
+</button>
+</header>
+<!-- Main Content - Centered Clinical Focus -->
+<main class="flex-1 flex items-center justify-center w-full relative p-6">
+<!-- Authentication Panel -->
+<div class="w-full max-w-[400px] bg-deep-slate border border-muted-border p-10 flex flex-col gap-8 shadow-none">
+<!-- Panel Header (Optional Context, keeping strict minimalism) -->
+<div class="flex flex-col gap-2 mb-2">
+<h1 class="text-clinical-white text-[24px] font-semibold tracking-[-0.02em] leading-tight">System access</h1>
+</div>
+<!-- Login Form Structure derived from Shared Component but strictly styled to PRD -->
+<div class="flex flex-col gap-4">
+<!-- Email Input -->
+<div class="flex w-full">
+<label class="flex flex-col flex-1">
+<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-none text-text-primary focus:outline-0 focus:ring-0 border border-muted-border bg-clinical-white focus:border-surgical-teal h-12 placeholder:text-muted-border p-[15px] text-[16px] font-normal leading-normal transition-colors" placeholder="Email address" type="email" value=""/>
+</label>
+</div>
+<!-- Password Input -->
+<div class="flex w-full">
+<label class="flex flex-col flex-1">
+<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-none text-text-primary focus:outline-0 focus:ring-0 border border-muted-border bg-clinical-white focus:border-surgical-teal h-12 placeholder:text-muted-border p-[15px] text-[16px] font-normal leading-normal transition-colors" placeholder="Password" type="password" value=""/>
+</label>
+</div>
+</div>
+<!-- Submit Action -->
+<div class="flex mt-2">
+<button class="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-none h-12 px-4 bg-surgical-teal text-clinical-white text-[14px] font-medium leading-normal tracking-normal transition-colors hover:bg-[#0b7a70] focus:outline-none">
+<span class="truncate">Login</span>
+</button>
+</div>
+</div>
+</main>
+</body></html>

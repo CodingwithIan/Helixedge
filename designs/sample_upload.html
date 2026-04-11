@@ -1,0 +1,326 @@
+<!doctype html>
+
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>HelixEdge | Patient Intake &amp; Sample Upload</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-tertiary": "#ffffff",
+              secondary: "#545f73",
+              "on-secondary-container": "#586377",
+              "outline-variant": "#bcc9c6",
+              "on-error-container": "#93000a",
+              "on-surface": "#191c1e",
+              "secondary-container": "#d5e0f8",
+              "on-secondary-fixed-variant": "#3c475a",
+              "tertiary-fixed-dim": "#ffb59a",
+              "on-primary": "#ffffff",
+              "primary-fixed-dim": "#6bd8cb",
+              "secondary-fixed": "#d8e3fb",
+              "secondary-fixed-dim": "#bcc7de",
+              "surface-bright": "#f7f9fb",
+              "inverse-on-surface": "#eff1f3",
+              "on-secondary": "#ffffff",
+              "surface-tint": "#006a61",
+              "on-primary-container": "#f4fffc",
+              "on-primary-fixed-variant": "#005049",
+              primary: "#00685f",
+              "primary-container": "#008378",
+              "surface-container-highest": "#e0e3e5",
+              "on-tertiary-fixed": "#370e00",
+              "inverse-primary": "#6bd8cb",
+              error: "#ba1a1a",
+              surface: "#f7f9fb",
+              "surface-container-lowest": "#ffffff",
+              "on-primary-fixed": "#00201d",
+              "on-background": "#191c1e",
+              outline: "#6d7a77",
+              "surface-variant": "#e0e3e5",
+              "surface-container-low": "#f2f4f6",
+              "error-container": "#ffdad6",
+              "primary-fixed": "#89f5e7",
+              "surface-container": "#eceef0",
+              "inverse-surface": "#2d3133",
+              "on-tertiary-fixed-variant": "#773215",
+              "surface-dim": "#d8dadc",
+              "on-error": "#ffffff",
+              "on-secondary-fixed": "#111c2d",
+              "surface-container-high": "#e6e8ea",
+              "on-surface-variant": "#3d4947",
+              tertiary: "#924628",
+              background: "#f7f9fb",
+              "tertiary-container": "#b05e3d",
+              "on-tertiary-container": "#fffbff",
+              "tertiary-fixed": "#ffdbce",
+            },
+            borderRadius: {
+              DEFAULT: "0px",
+              lg: "0px",
+              xl: "0px",
+              full: "9999px",
+            },
+            fontFamily: {
+              headline: ["Inter"],
+              body: ["Inter"],
+              label: ["Inter"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings:
+          "FILL" 0,
+          "wght" 400,
+          "GRAD" 0,
+          "opsz" 24;
+        vertical-align: middle;
+      }
+      body {
+        background-color: #f7f9fb;
+        font-family: "Inter", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .brutalist-input {
+        border-radius: 0px !important;
+        border: 1px solid #6d7a77;
+      }
+      .brutalist-input:focus {
+        border-color: #00685f;
+        ring: 0;
+        outline: none;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-[#F1F5F9] text-[#0F172A] antialiased min-h-screen w-full flex flex-col font-sans"
+  >
+    <!-- Top Navigation Shell (Deep Slate) -->
+    <nav
+      class="w-full h-16 bg-[#1E293B] flex items-center justify-between px-8 border-b border-[#CBD5E1]/20"
+    >
+      <div class="flex items-center gap-2">
+        <span
+          class="text-[#F8FAFC] font-bold text-[14px] tracking-[0.1em] uppercase"
+          >HelixEdge</span
+        >
+        <span
+          class="text-[#94A3B8] font-mono text-[10px] uppercase ml-2 pt-0.5 border-l border-[#94A3B8]/30 pl-3"
+          >Data Ingestion</span
+        >
+      </div>
+      <div class="hidden md:flex gap-8">
+        <a
+          href="mode_A.html"
+          class="text-[#94A3B8] hover:text-[#F8FAFC] text-[12px] font-medium transition-colors"
+          >Clinical Home</a
+        >
+        <a
+          href="mode_B.html"
+          class="text-[#94A3B8] hover:text-[#F8FAFC] text-[12px] font-medium transition-colors"
+          >Research</a
+        >
+        <a
+          href="sample_upload.html"
+          class="text-[#0D9488] text-[12px] font-medium border-b border-[#0D9488] pb-1"
+          >Ingest Sample</a
+        >
+        <a
+          href="MoH.html"
+          class="text-[#94A3B8] hover:text-[#F8FAFC] text-[12px] font-medium transition-colors"
+          >Command</a
+        >
+      </div>
+    </nav>
+
+    <!-- Main Content Wrapper -->
+    <main class="w-full max-w-[800px] mx-auto mt-12 mb-24 px-4 flex-1">
+      <!-- Brutalist Clinical Container -->
+      <div
+        class="w-full bg-[#F8FAFC] border border-[#CBD5E1] p-10 sm:p-14 relative shadow-none"
+      >
+        <!-- Ghost Border for Depth -->
+        <div
+          class="absolute inset-0 border border-[#CBD5E1]/40 pointer-events-none"
+        ></div>
+
+        <!-- Header Text -->
+        <header class="mb-12 border-b border-[#CBD5E1] pb-6">
+          <h1
+            class="text-[#0F172A] text-[28px] font-semibold tracking-[-0.02em] leading-tight"
+          >
+            Patient Intake &amp; Sequence
+          </h1>
+          <p
+            class="text-[#64748B] text-[13px] font-mono tracking-[0.02em] uppercase mt-3"
+          >
+            System ready for localized data ingestion.
+          </p>
+        </header>
+
+        <form action="patient_list.html" class="flex flex-col gap-12">
+          <!-- Section 1: Patient Metadata -->
+          <section class="flex flex-col gap-6">
+            <h2
+              class="text-[#0F172A] text-[13px] font-bold uppercase tracking-[0.05em] flex items-center gap-2 mb-2"
+            >
+              <span class="material-symbols-outlined text-[18px] text-[#0D9488]"
+                >person</span
+              >
+              Patient Metadata
+            </h2>
+
+            <!-- Field Group -->
+            <div class="flex flex-col relative group">
+              <label
+                class="text-[#0F172A] font-medium text-[12px] tracking-[0.05em] mb-1"
+                >Patient ID (Auto-generated)</label
+              >
+              <input
+                type="text"
+                readonly
+                value="HX-2026-8891"
+                class="w-full h-11 bg-[#F1F5F9] border border-[#94A3B8] text-[#64748B] text-[14px] px-3 font-mono rounded-none focus:outline-none cursor-not-allowed"
+              />
+            </div>
+
+            <!-- Field Group -->
+            <div class="flex flex-col relative group">
+              <label
+                class="text-[#0F172A] font-medium text-[12px] tracking-[0.05em] mb-1"
+                >Clinical presentation</label
+              >
+              <textarea
+                rows="3"
+                placeholder="Describe symptoms and phenotypical observations (e.g., persistent high fever, unresponsive to augmentin...)"
+                class="w-full bg-[#F8FAFC] border border-[#6D7A77] text-[#0F172A] text-[14px] p-3 focus:outline-none focus:border-[#0D9488] focus:ring-0 transition-colors rounded-none placeholder:text-[#94A3B8] resize-none"
+                required
+              ></textarea>
+            </div>
+
+            <!-- Field Group -->
+            <div class="flex flex-col relative group">
+              <label
+                class="text-[#0F172A] font-medium text-[12px] tracking-[0.05em] mb-1"
+                >Current empirical prescription</label
+              >
+              <input
+                type="text"
+                placeholder="Specify current medication and dosage"
+                class="w-full h-11 bg-[#F8FAFC] border border-[#6D7A77] text-[#0F172A] text-[14px] px-3 focus:outline-none focus:border-[#0D9488] focus:ring-0 transition-colors rounded-none placeholder:text-[#94A3B8]"
+                required
+              />
+            </div>
+          </section>
+
+          <!-- Section 2: Edge Compute Staging -->
+          <section class="flex flex-col gap-6">
+            <h2
+              class="text-[#0F172A] text-[13px] font-bold uppercase tracking-[0.05em] flex items-center gap-2 mb-2"
+            >
+              <span class="material-symbols-outlined text-[18px] text-[#0D9488]"
+                >hard_drive</span
+              >
+              Edge Compute Staging
+            </h2>
+
+            <!-- Explicitly 1px dashed Deep Slate border -->
+            <div
+              class="w-full border border-dashed border-[#1E293B] bg-[#F8FAFC] p-12 flex flex-col items-center justify-center cursor-pointer hover:bg-[#F1F5F9] transition-colors relative group"
+            >
+              <!-- Flat folder vector icon -->
+              <span
+                class="material-symbols-outlined text-[40px] text-[#1E293B] mb-4 group-hover:text-[#0D9488] transition-colors font-light"
+                >folder</span
+              >
+              <p
+                class="text-[#0F172A] font-medium text-[14px] mb-2 text-center"
+              >
+                Select local directory or raw sequence file
+              </p>
+              <!-- CRITICAL DATA CONSTRAINT -->
+              <p
+                class="text-[#64748B] text-[12px] font-medium tracking-[0.02em]"
+              >
+                Max allowed: 10gb (fastq) / 4gb (cram).
+              </p>
+            </div>
+
+            <!-- Telemetry Proof -->
+            <div
+              class="w-full border border-[#CBD5E1] bg-[#F1F5F9] p-4 flex items-start gap-3 mt-1"
+            >
+              <span
+                class="material-symbols-outlined text-[18px] text-[#64748B] mt-[1px]"
+                >terminal</span
+              >
+              <div
+                class="flex flex-col font-mono text-[10px] text-[#0F172A] tracking-[0.05em] uppercase leading-relaxed"
+              >
+                <span>LOCAL DISK: 312GB FREE // RAM: 2.1GB AVAIL</span>
+                <span class="text-[#64748B]"
+                  >ENCRYPT: AES-256 LOCAL // NODE: CLINICAL-OFFLINE</span
+                >
+              </div>
+            </div>
+          </section>
+
+          <!-- Primary Action -->
+          <div class="pt-4 border-t border-[#CBD5E1]">
+            <button
+              type="submit"
+              class="w-full h-14 bg-[#0D9488] text-[#F8FAFC] font-semibold text-[13px] tracking-[0.05em] uppercase rounded-none hover:opacity-90 active:opacity-100 transition-opacity flex items-center justify-center gap-2 border-none cursor-pointer"
+            >
+              Ingest Sample Sequence
+              <span class="material-symbols-outlined text-[18px]">dns</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      // Prototype Navigation System - HelixEdge
+      const pages = [
+        "landing.html",
+        "sign_in.html",
+        "sign_up.html",
+        "sample_upload.html",
+        "mode_A.html",
+        "mode_B.html",
+        "clinical_report.html",
+        "MoH.html",
+      ];
+
+      document.addEventListener("keydown", (e) => {
+        let currentPage =
+          window.location.pathname.split("/").pop() || "landing.html";
+        let currentIndex = pages.indexOf(currentPage);
+
+        if (currentIndex === -1) return;
+
+        if (e.key === "ArrowRight" && currentIndex < pages.length - 1) {
+          window.location.href = pages[currentIndex + 1];
+        } else if (e.key === "ArrowLeft" && currentIndex > 0) {
+          window.location.href = pages[currentIndex - 1];
+        }
+      });
+    </script>
+  </body>
+</html>

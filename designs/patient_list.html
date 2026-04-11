@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>HelixEdge</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        /* Strict Brutalist Resets */
+        * { box-shadow: none !important; border-radius: 0px !important; text-transform: none; }
+        .uppercase-strict { text-transform: uppercase !important; }
+        .brutalist-border { border: 1px solid #0F172A; }
+        .brutalist-border-b { border-bottom: 1px solid #0F172A; }
+        .brutalist-border-r { border-right: 1px solid #0F172A; }
+        .brutalist-border-l { border-left: 1px solid #0F172A; }
+        .brutalist-border-t { border-top: 1px solid #0F172A; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-[#F8FAFC]">
+
+<header class="bg-[#F8FAFC] brutalist-border-b flex justify-between items-center w-full px-6 h-16 shrink-0">
+    <div class="flex items-center gap-8">
+        <div class="flex items-center gap-3">
+            <img src="../logo.png" alt="HelixEdge Logo" class="h-6 w-auto mix-blend-multiply">
+            <span class="text-[12px] font-bold uppercase-strict tracking-widest text-[#0F172A]">HelixEdge</span>
+        </div>
+        <nav class="hidden md:flex gap-6">
+            <a class="text-[11px] uppercase-strict font-bold tracking-widest text-[#64748B] hover:text-[#0F172A] pb-1 transition-colors " href="mode_A.html">Clinical</a>
+            <a class="text-[11px] uppercase-strict font-bold tracking-widest text-[#64748B] hover:text-[#0F172A] pb-1 transition-colors " href="mode_B.html">Analysis</a>
+            <a class="text-[11px] uppercase-strict font-bold tracking-widest text-[#64748B] hover:text-[#0F172A] pb-1 transition-colors text-[#0D9488] border-b-2 border-[#0D9488]" href="patient_list.html">Ledger</a>
+            <a class="text-[11px] uppercase-strict font-bold tracking-widest text-[#64748B] hover:text-[#0F172A] pb-1 transition-colors " href="MoH.html">Fleet Command</a>
+        </nav>
+    </div>
+    <div class="flex items-center gap-4">
+        <div class="font-mono text-[10px] text-[#0D9488] uppercase-strict tracking-widest border border-[#0D9488] px-3 py-1 bg-[#0D9488]/10">
+            System Offline • Local Runtime Active
+        </div>
+    </div>
+</header>
+
+<main class="flex-1 flex flex-col p-8 w-full max-w-[1200px] mx-auto overflow-hidden">
+    <div class="flex justify-between items-end mb-6 brutalist-border-b pb-4">
+        <div>
+            <h1 class="text-2xl font-black uppercase-strict tracking-tighter text-[#0F172A]">Clinical Sequence Ledger</h1>
+            <p class="text-[10px] font-mono font-bold uppercase-strict text-[#64748B] mt-1">Aggregated ingestion tracking table</p>
+        </div>
+        <a href="sample_upload.html" class="px-6 py-3 bg-[#0F172A] text-[#F8FAFC] text-[10px] font-bold uppercase-strict tracking-widest brutalist-border hover:bg-[#1E293B] transition-colors">
+            + New Ingestion
+        </a>
+    </div>
+
+    <div class="flex-1 brutalist-border bg-white overflow-hidden flex flex-col">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-[#F8FAFC] brutalist-border-b">
+                <tr class="text-[10px] text-[#0F172A] uppercase-strict tracking-widest font-bold">
+                    <th class="p-4 border-r border-[#E2E8F0]">Run ID</th>
+                    <th class="p-4 border-r border-[#E2E8F0]">Target Loc</th>
+                    <th class="p-4 border-r border-[#E2E8F0]">Status</th>
+                    <th class="p-4 border-r border-[#E2E8F0]">AMR Flg</th>
+                    <th class="p-4 text-right">Action Grid</th>
+                </tr>
+            </thead>
+            <tbody class="font-mono text-[11px] uppercase-strict">
+                <tr class="border-b border-[#E2E8F0] hover:bg-[#F1F5F9]">
+                    <td class="p-4 font-bold text-[#0F172A] border-r border-[#E2E8F0]">SEQ-8842-A</td>
+                    <td class="p-4 border-r border-[#E2E8F0] text-[#64748B]">BUSIA-REF-14</td>
+                    <td class="p-4 border-r border-[#E2E8F0]"><span class="text-[#0D9488] font-bold">COMPLETED</span></td>
+                    <td class="p-4 border-r border-[#E2E8F0]"><span class="text-[#EF4444] border border-[#EF4444] bg-[#EF4444]/10 px-2 py-1 font-bold">DETECTED</span></td>
+                    <td class="p-4 text-right">
+                        <a href="report.html" class="brutalist-border px-3 py-1 bg-white hover:bg-[#0F172A] hover:text-white transition-colors">View Rpt</a>
+                    </td>
+                </tr>
+                <tr class="border-b border-[#E2E8F0] hover:bg-[#F1F5F9]">
+                    <td class="p-4 font-bold text-[#0F172A] border-r border-[#E2E8F0]">SEQ-8843-B</td>
+                    <td class="p-4 border-r border-[#E2E8F0] text-[#64748B]">ALUPE-STA-2</td>
+                    <td class="p-4 border-r border-[#E2E8F0]"><span class="text-[#F59E0B] font-bold">SYNCING...</span></td>
+                    <td class="p-4 border-r border-[#E2E8F0]"><span class="text-[#64748B]">PENDING</span></td>
+                    <td class="p-4 text-right">
+                        <span class="brutalist-border px-3 py-1 bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed">Wait</span>
+                    </td>
+                </tr>
+                <tr class="border-b border-[#E2E8F0] hover:bg-[#F1F5F9]">
+                    <td class="p-4 font-bold text-[#0F172A] border-r border-[#E2E8F0]">SEQ-8839-X</td>
+                    <td class="p-4 border-r border-[#E2E8F0] text-[#64748B]">MALABA-01</td>
+                    <td class="p-4 border-r border-[#E2E8F0]"><span class="text-[#0D9488] font-bold">COMPLETED</span></td>
+                    <td class="p-4 border-r border-[#E2E8F0]"><span class="text-[#0F172A] font-bold">CLEAR</span></td>
+                    <td class="p-4 text-right">
+                        <a href="report.html" class="brutalist-border px-3 py-1 bg-white hover:bg-[#0F172A] hover:text-white transition-colors">View Rpt</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<script>
+  const pages = ['landing.html','sign_in.html','sign_up.html','sample_upload.html','patient_list.html','mode_A.html','mode_B.html','clinical_report.html','MoH.html'];
+  document.addEventListener('keydown', (e) => {
+    const current = window.location.pathname.split('/').pop() || 'landing.html';
+    const idx = pages.indexOf(current);
+    if(idx === -1) return;
+    if(e.key === 'ArrowRight' && idx < pages.length - 1) window.location.href = pages[idx + 1];
+    if(e.key === 'ArrowLeft' && idx > 0) window.location.href = pages[idx - 1];
+  });
+</script>
+</body>
+</html>

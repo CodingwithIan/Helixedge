@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HelixEdge - Mode A Clinical Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0ea498",
+                        "background-light": "#f6f8f8",
+                        "background-dark": "#102220",
+                        "deep-slate": "#1e293b",
+                        "clinical-white": "#f8fafc",
+                        "text-primary": "#0f172a",
+                        "muted": "#94a3b8",
+                        "safe": "#10b981",
+                        "warning": "#f59e0b",
+                        "alert": "#ef4444",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"],
+                        "mono": ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", "monospace"]
+                    },
+                    borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+                },
+            },
+        }
+    </script>
+<style>
+        /* Ensuring strict font applications based on PRD */
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+        
+        /* Utility classes for absolute alignment and specific PRD styles */
+        .border-1 { border-width: 1px; }
+    </style>
+</head>
+<body class="bg-clinical-white min-h-screen w-full flex flex-col relative overflow-hidden text-text-primary">
+<!-- Top Navigation / Shared Header Exclusion -->
+<!-- Excluded shared TopNavBar as this is a "Focused View" (Clinical Dashboard Mode A) -->
+<header class="absolute top-0 left-0 w-full p-6 flex justify-between items-start z-10">
+<!-- Back-to-Main Exception for Focused Views -->
+<div class="flex items-start gap-6 w-full justify-between">
+<div class="flex gap-4">
+<button class="flex items-center justify-center size-10 rounded border-1 border-muted bg-white text-text-primary hover:bg-gray-50">
+<span class="material-symbols-outlined text-xl">arrow_back</span>
+</button>
+<!-- Avoided Empirical Prescriptions Box (Top-Left) -->
+<div class="border-1 border-alert bg-white px-4 py-2 rounded min-w-[320px]">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-alert text-sm" style="font-variation-settings: 'FILL' 1;">warning</span>
+<span class="text-xs font-bold uppercase tracking-wider text-alert">Contraindication Alert</span>
+</div>
+<p class="text-sm font-semibold text-text-primary">Cephalosporin resistance anticipated.</p>
+</div>
+</div>
+<!-- Telemetry Bar (Top-Right) -->
+<div class="h-8 border-1 border-muted bg-white rounded flex items-center px-4 gap-4 font-mono text-xs text-text-primary font-medium">
+<div class="flex items-center gap-2">
+<span class="size-2 rounded-full bg-primary"></span>
+<span>System: Online</span>
+</div>
+<div class="w-px h-4 bg-muted"></div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px] text-primary">sync</span>
+<span>Sync: Verified</span>
+</div>
+<div class="w-px h-4 bg-muted"></div>
+<span>14:05:22 UTC</span>
+</div>
+</div>
+</header>
+<!-- Main Content Area - 80% Negative Space, Centered -->
+<main class="flex-1 flex items-center justify-center w-full h-full p-6">
+<!-- Central Traffic Light Card -->
+<!-- Default State: Ready to run assay -->
+<div class="w-[600px] border-1 border-muted bg-white rounded p-12 flex flex-col items-center justify-center text-center shadow-none transition-none">
+<h1 class="text-[64px] font-bold leading-[1.1] tracking-[-0.05em] text-text-primary mb-8 lowercase first-letter:uppercase">
+                Awaiting assay initialization
+            </h1>
+<p class="text-base font-normal text-text-primary mb-12">Insert sample module and confirm protocol readiness.</p>
+<button class="flex items-center justify-center h-14 px-8 bg-primary text-white text-sm font-medium rounded hover:bg-[#0b7e74] transition-none w-full max-w-[320px]">
+<span class="material-symbols-outlined mr-2">science</span>
+                Run rapid assay
+            </button>
+</div>
+<!-- 
+            Note for UI state implementation: 
+            For Safe State: Add class 'bg-safe text-white border-safe' to the card, hide button, change text.
+            For Resistant State: Add class 'bg-alert text-white border-alert' to the card, hide button, change text.
+        -->
+</main>
+</body></html>
