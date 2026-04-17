@@ -1,131 +1,80 @@
 <!DOCTYPE html>
-
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>HelixEdge - Login</title>
+<title>HelixEdge - System Access</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
 <script id="tailwind-config">
   tailwind.config = {
-    darkMode: "class",
     theme: {
       extend: {
         colors: {
-          "primary": "#0ea498",
-          "background-light": "#f6f8f8",
-          "background-dark": "#102220",
-          "surgical-teal": "#0D9488",
-          "deep-slate": "#1E293B",
-          "clinical-white": "#F8FAFC",
-          "text-primary": "#0F172A",
-          "muted-border": "#94A3B8",
-          "safe": "#10B981",
-          "warning": "#F59E0B",
-          "alert": "#EF4444"
+          "primary": "#0D9488",
+          "background-light": "#F8FAFC",
+          "panel-bg": "#1E293B",
+          "text-primary": "#F8FAFC",
+          "text-muted": "#94A3B8",
+          "border-muted": "#334155",
+          "header-text": "#0F172A"
         },
         fontFamily: {
-          "display": ["Inter", "sans-serif"],
-          "sans": ["Inter", "sans-serif"]
+          "sans": ["Inter", "sans-serif"],
+          "mono": ["JetBrains Mono", "monospace"]
         },
-        borderRadius: {"DEFAULT": "0px", "none": "0px", "sm": "0px", "md": "0px", "lg": "0px", "xl": "0px", "2xl": "0px", "3xl": "0px", "full": "0px"},
-      },
-    },
+        borderRadius: { "DEFAULT": "0px", "sm": "0px", "md": "0px", "lg": "0px", "xl": "0px", "2xl": "0px", "3xl": "0px", "full": "0px" }
+      }
+    }
   }
 </script>
 <style>
-  body {
-    font-family: 'Inter', sans-serif;
-  }
+  body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #1E293B; }
+  .uppercase-strict { text-transform: uppercase !important; }
 </style>
 </head>
-<body class="bg-clinical-white text-text-primary min-h-screen flex flex-col font-sans antialiased overflow-hidden">
-<!-- Minimal Header for Focused View -->
-<header class="absolute top-0 left-0 w-full p-8 flex justify-start z-10">
-<button aria-label="Go back" class="flex items-center justify-center text-text-primary hover:text-surgical-teal transition-colors focus:outline-none cursor-pointer">
-<span class="material-symbols-outlined text-[24px]" data-icon="arrow_back">arrow_back</span>
-</button>
-</header>
-<!-- Main Content - Centered Clinical Focus -->
-<main class="flex-1 flex items-center justify-center w-full relative p-6">
-<!-- Authentication Panel -->
-<div class="w-full max-w-[400px] bg-deep-slate border border-muted-border p-10 flex flex-col gap-8 shadow-none">
-<!-- Panel Header (Optional Context, keeping strict minimalism) -->
-<div class="flex flex-col gap-2 mb-2">
-<h1 class="text-clinical-white text-[24px] font-semibold tracking-[-0.02em] leading-tight">System access</h1>
-</div>
-<!-- Login Form Structure derived from Shared Component but strictly styled to PRD -->
-<div class="flex flex-col gap-4">
-<!-- Email Input -->
-<div class="flex w-full">
-<label class="flex flex-col flex-1">
-<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-none text-text-primary focus:outline-0 focus:ring-0 border border-muted-border bg-clinical-white focus:border-surgical-teal h-12 placeholder:text-muted-border p-[15px] text-[16px] font-normal leading-normal transition-colors" placeholder="Email address" type="email" value=""/>
-</label>
-</div>
-<!-- Password Input -->
-<div class="flex w-full">
-<label class="flex flex-col flex-1">
-<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-none text-text-primary focus:outline-0 focus:ring-0 border border-muted-border bg-clinical-white focus:border-surgical-teal h-12 placeholder:text-muted-border p-[15px] text-[16px] font-normal leading-normal transition-colors" placeholder="Password" type="password" value=""/>
-</label>
-</div>
-</div>
-<!-- Submit Action -->
-<div class="flex mt-2">
-<button class="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-none h-12 px-4 bg-surgical-teal text-clinical-white text-[14px] font-medium leading-normal tracking-normal transition-colors hover:bg-[#0b7a70] focus:outline-none">
-<span class="truncate">Login</span>
-</button>
-</div>
-</div>
-</main>
-<script>
-  // Prototype Navigation System - HelixEdge
-  const pages = [
-    'landing.html',
-    'sign_in.html',
-    'sign_up.html',
-    'sample_upload.html',
-    'patient_list.html',
-    'mode_A.html',
-    'mode_B.html',
-    'report.html',
-    'clinical_report.html',
-    'MoH.html'
-  ];
-
-  document.addEventListener('keydown', (e) => {
-    const current = window.location.pathname.split('/').pop() || 'landing.html';
-    const idx = pages.indexOf(current);
-    if(idx === -1) return;
-    if(e.key === 'ArrowRight' && idx < pages.length - 1) window.location.href = pages[idx + 1];
-    if(e.key === 'ArrowLeft' && idx > 0) window.location.href = pages[idx - 1];
-  });
-</script>
-<script>
-  // Prototype Navigation System - HelixEdge
-  const pages = [
-    'landing.html',
-    'sign_in.html',
-    'sign_up.html',
-    'sample_upload.html',
-    'patient_list.html',
-    'mode_A.html',
-    'mode_B.html',
-    'report.html',
-    'clinical_report.html',
-    'MoH.html'
-  ];
-
-  document.addEventListener('keydown', (e) => {
-    const current = window.location.pathname.split('/').pop() || 'landing.html';
-    const idx = pages.indexOf(current);
-    if(idx === -1) return;
-    if(e.key === 'ArrowRight' && idx < pages.length - 1) window.location.href = pages[idx + 1];
-    if(e.key === 'ArrowLeft' && idx > 0) window.location.href = pages[idx - 1];
-  });
-</script>
+<body class="min-h-screen flex flex-col antialiased selection:bg-primary selection:text-white">
+  <header class="p-6 border-b border-[#CBD5E1] flex justify-between items-center bg-background-light">
+    <div class="text-xs font-mono text-header-text font-bold">SYS.AUTH // ROOT</div>
+    <div class="text-xs font-mono text-header-text border border-[#CBD5E1] px-2 py-1 font-bold">v2.4.0</div>
+  </header>
+  <main class="flex-1 flex items-center justify-center p-6 bg-background-light">
+    <div class="w-full max-w-[420px] bg-panel-bg p-8 shadow-none border border-border-muted">
+      <div class="mb-8">
+        <h1 class="text-2xl font-bold tracking-tight mb-2 text-text-primary">System access</h1>
+        <p class="text-text-muted text-sm font-mono">Authenticate to clinical network.</p>
+      </div>
+      <form class="flex flex-col gap-6">
+        <div class="flex flex-col gap-2">
+          <label class="text-[11px] font-bold font-mono text-text-muted uppercase-strict tracking-widest">Email vector</label>
+          <input type="email" class="w-full h-12 bg-[#F8FAFC] border-0 border-b border-text-muted focus:border-primary focus:ring-0 focus:outline-none px-4 text-sm text-[#0F172A] placeholder-[#94A3B8] transition-colors rounded-none" placeholder="USER@CLINICAL.ORG"/>
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="text-[11px] font-bold font-mono text-text-muted uppercase-strict tracking-widest">Authorization key</label>
+          <input type="password" class="w-full h-12 bg-[#F8FAFC] border-0 border-b border-text-muted focus:border-primary focus:ring-0 focus:outline-none px-4 text-sm text-[#0F172A] placeholder-[#94A3B8] transition-colors rounded-none" placeholder="••••••••"/>
+        </div>
+        <button type="button" class="mt-4 w-full h-12 bg-primary hover:bg-[#0b7a70] text-white font-mono font-bold tracking-widest text-[11px] transition-colors border border-transparent focus:outline-none flex items-center justify-center gap-2 uppercase-strict">
+          [ INITIATE HANDSHAKE ]
+        </button>
+      </form>
+      <div class="mt-8 pt-6 border-t border-border-muted flex justify-between items-center">
+        <span class="text-[10px] font-bold font-mono text-text-muted uppercase-strict tracking-widest">E2E ENCRYPTION: ACTIVE</span>
+        <span class="material-symbols-outlined text-text-muted text-[16px]">lock</span>
+      </div>
+    </div>
+  </main>
+  <script>
+    const pages = ['landing.html','sign_in.html','sign_up.html','sample_upload.html','patient_list.html','mode_A.html','mode_B.html','report.html','clinical_report.html','MoH.html'];
+    document.addEventListener('keydown', (e) => {
+      const current = window.location.pathname.split('/').pop() || 'landing.html';
+      const idx = pages.indexOf(current);
+      if(idx === -1) return;
+      if(e.key === 'ArrowRight' && idx < pages.length - 1) window.location.href = pages[idx + 1];
+      if(e.key === 'ArrowLeft' && idx > 0) window.location.href = pages[idx - 1];
+    });
+  </script>
 </body>
 </html>

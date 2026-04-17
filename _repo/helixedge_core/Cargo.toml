@@ -1,0 +1,12 @@
+[package]
+name = "helixedge_core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# The crate that generates safe C++ bindings
+cxx = "1.0"
+
+[build-dependencies]
+# The crate that compiles our C++ engine during the Cargo build step
+cxx-build = "1.0"
