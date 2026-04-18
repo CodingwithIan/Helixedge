@@ -1,6 +1,6 @@
 use crate::ingestion::RawRead;
 
-// The struct we will eventually pass across the FFI boundary to C++
+// The struct we pass across the FFI boundary to C++
 pub struct CleanRead {
     pub id: String,
     pub sequence: String,
@@ -34,6 +34,12 @@ pub fn evaluate_quality(read: RawRead) -> Option<CleanRead> {
             sequence: read.sequence,
         })
     } else {
-        None // Read is garbage. Drop it from memory immediately.
+        None
     }
+}
+
+/// K-mer Pre-Filter: O(N) string scan using Rust's Two-Way algorithm.
+/// Returns true if the sequence contains the pathogen signature k-mer.
+pub fn has_pathogen_marker(sequence: &str, kmer: &str) -> bool {
+    sequence.contains(kmer)
 }
