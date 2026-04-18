@@ -5,25 +5,29 @@
 #include <ggml-cpu.h>
 #include <string>
 #include <cstdint>
-#include <cmath>
-#include <fstream>
 #include <cstring>
 #include <cstdio>
-#include <immintrin.h>
+#include <fstream>
+#include <vector>
 
 // =============================================================================
-// basecaller.cpp — GGML-Linked Inference Engine & AVX2 Basecaller
+// basecaller.cpp — True GGML Computation Graph Inference Engine
 //
-// Phase 2: Integrates the GGML tensor library for graph-based computation.
-// On each invocation, a constrained GGML context is initialized (256 MB max),
-// the incoming signal is loaded into a GGML float tensor, a scale operation
-// proves the compute graph links and executes via AVX2, and then the existing
-// hand-tuned Conv1D + argmax decoder produces the basecalled sequence.
+// Phase 2: Loads real Oxford Nanopore Dorado Fast weights from PyTorch ZIP
+// tensor dumps and executes the neural network as a GGML computation graph.
 //
-// Memory budget:
-//   GGML context: 256 MB hard ceiling (respects 4GB RAM constraint)
-//   Weights: 384 bytes (conv0 kernel + bias)
-//   Runtime: O(1) per position, O(output_length) for result string
+// Network (MVP path — conv0 + linear projection, skipping conv1/2 + LSTMs):
+//   1. Standardize signal: (x - 94.0) / 24.0
+//   2. Conv1D [16, 1, 5] stride=1 pad=2 + bias
+//   3. Swish activation (SiLU)
+//   4. Clamp [-0.5, 3.5]
+//   5. Linear projection [5, 16] (extracted from CRF encoder [256, 96])
+//   6. Greedy CTC argmax → {A, C, G, T} sequence
+//
+// Weights are loaded from disk ONCE on first invocation and cached in static
+// buffers. The GGML compute context is created and freed on every call.
+//
+// Memory budget: 256 MB GGML context per invocation, freed before return.
 // =============================================================================
 
 namespace helixedge {
@@ -31,208 +35,276 @@ namespace helixedge {
     // =========================================================================
     // Model constants — extracted from config.toml
     // =========================================================================
-    static constexpr int    OUT_CH      = 16;        // conv0 output channels
-    static constexpr int    KWIDTH      = 5;         // conv0 kernel width
-    static constexpr int    PAD         = 2;         // conv0 zero-padding
-    static constexpr float  SIG_MEAN    = 94.0f;     // standardisation mean
-    static constexpr float  SIG_STD     = 24.0f;     // standardisation stdev
-    static constexpr float  SIG_ISTD    = 1.0f / 24.0f; // precomputed reciprocal
-    static constexpr float  CLAMP_LO    = -0.5f;     // post-activation clamp
-    static constexpr float  CLAMP_HI    = 3.5f;
-    static constexpr int    DECODE_STRIDE = 50;       // output decimation
-
-    // CTC label table: index 0 = blank (suppressed in output)
-    static constexpr int    NUM_CLASSES = 5;
+    static constexpr int    CONV_OUT_CH   = 16;
+    static constexpr int    CONV_KWIDTH   = 5;
+    static constexpr int    CONV_IN_CH    = 1;
+    static constexpr int    CONV_STRIDE   = 1;
+    static constexpr int    CONV_PAD      = 2;
+    static constexpr float  SIG_MEAN      = 94.0f;
+    static constexpr float  SIG_ISTD      = 1.0f / 24.0f;
+    static constexpr float  CLAMP_LO      = -0.5f;
+    static constexpr float  CLAMP_HI      = 3.5f;
+    static constexpr int    NUM_CLASSES   = 5;    // Blank, A, C, G, T
     static constexpr char   LABELS[NUM_CLASSES] = {'N', 'A', 'C', 'G', 'T'};
+    static constexpr int    LINEAR_IN_FULL = 96;
 
     static constexpr const char* MODEL_DIR =
         "models/dna_r10.4.1_e8.2_400bps_fast@v5.2.0/";
 
-    // GGML memory ceiling: 256 MB hard limit for the tensor context
     static constexpr size_t GGML_MEM_BUDGET = 256ULL * 1024 * 1024;
 
     // =========================================================================
-    // Weight storage — loaded once, 384 bytes total
+    // Static weight cache — loaded from disk once, reused across invocations.
+    // Eliminates per-call ZIP parsing and disk I/O entirely.
+    // =========================================================================
+    static bool                     g_weights_loaded = false;
+    static std::vector<ggml_fp16_t> g_conv_w_f16; // [16, 1, 5] → 80 elements (F16)
+    static std::vector<float>       g_conv_b;     // [16]       → 16 floats
+    static std::vector<float>       g_proj_w;     // [5, 16]    → 80 floats (extracted)
+
+    // =========================================================================
+    // load_tensor_from_zip — PyTorch ZIP Tensor Loader
     //
-    // Transposed layout: g_wt[k * OUT_CH + oc] = original[oc * KWIDTH + k]
+    // Reads a .tensor file (PyTorch ZIP archive). The first local file entry
+    // is always the raw tensor data (e.g., "0.conv.weight/data/0"). Parses
+    // the 30-byte ZIP local file header, extracts name_len (offset 26) and
+    // extra_len (offset 28), calculates data_offset = 30 + name_len + extra_len,
+    // and reads raw float32 binary data into the caller's buffer.
+    //
+    // Note: PyTorch sets the data descriptor flag (bit 3), so compressed_size
+    // in the local header is 0. We use the caller-specified element count
+    // to determine exact read size.
     // =========================================================================
-    static bool g_loaded = false;
-    alignas(32) static float g_wt[KWIDTH * OUT_CH];  // [5][16] transposed
-    alignas(32) static float g_bias[OUT_CH];          // [16]
+    static bool load_tensor_from_zip(
+            const char* filepath,
+            std::vector<float>& out,
+            int64_t expected_floats) {
 
-    // =========================================================================
-    // PyTorch ZIP Tensor Loader
-    // =========================================================================
-    static bool load_tensor(const char* path, float* dst, size_t count) {
-        std::ifstream f(path, std::ios::binary);
-        if (!f) return false;
+        std::ifstream f(filepath, std::ios::binary);
+        if (!f) {
+            std::fprintf(stderr, "[GGML] ERROR: cannot open %s\n", filepath);
+            return false;
+        }
 
+        // Read 30-byte ZIP local file header
         char hdr[30];
         f.read(hdr, 30);
         if (!f || hdr[0] != 'P' || hdr[1] != 'K' ||
-            hdr[2] != '\x03' || hdr[3] != '\x04')
+            hdr[2] != '\x03' || hdr[3] != '\x04') {
+            std::fprintf(stderr, "[GGML] ERROR: %s invalid ZIP signature\n", filepath);
             return false;
+        }
 
+        // Verify uncompressed (method 0 = stored)
         uint16_t compression = 0;
         std::memcpy(&compression, hdr + 8, 2);
-        if (compression != 0) return false;
+        if (compression != 0) {
+            std::fprintf(stderr, "[GGML] ERROR: %s compressed (method %u)\n",
+                filepath, compression);
+            return false;
+        }
 
+        // Extract name_len (offset 26) and extra_len (offset 28)
         uint16_t name_len = 0, extra_len = 0;
         std::memcpy(&name_len,  hdr + 26, 2);
         std::memcpy(&extra_len, hdr + 28, 2);
 
-        f.seekg(30 + name_len + extra_len, std::ios::beg);
+        // Seek past name + extra fields to raw float32 payload
+        const auto data_offset = static_cast<std::streamoff>(30 + name_len + extra_len);
+        f.seekg(data_offset, std::ios::beg);
 
-        const auto nbytes = static_cast<std::streamsize>(count * sizeof(float));
-        f.read(reinterpret_cast<char*>(dst), nbytes);
-        return f.gcount() == nbytes;
-    }
+        // Read raw float32 data into caller's buffer
+        out.resize(static_cast<size_t>(expected_floats));
+        const auto nbytes = static_cast<std::streamsize>(expected_floats * sizeof(float));
+        f.read(reinterpret_cast<char*>(out.data()), nbytes);
 
-    // =========================================================================
-    // Weight initializer — loads and transposes conv0 weights for AVX2
-    // =========================================================================
-    static bool ensure_weights() {
-        if (g_loaded) return true;
+        if (f.gcount() != nbytes) {
+            std::fprintf(stderr, "[GGML] ERROR: %s short read (%lld/%lld bytes)\n",
+                filepath, (long long)f.gcount(), (long long)nbytes);
+            return false;
+        }
 
-        char path[256];
-
-        float raw[OUT_CH * KWIDTH];
-        std::snprintf(path, sizeof(path), "%s0.conv.weight.tensor", MODEL_DIR);
-        if (!load_tensor(path, raw, OUT_CH * KWIDTH)) return false;
-
-        std::snprintf(path, sizeof(path), "%s0.conv.bias.tensor", MODEL_DIR);
-        if (!load_tensor(path, g_bias, OUT_CH)) return false;
-
-        // Transpose: [oc][k] -> [k][oc] for contiguous AVX2 loads
-        for (int k = 0; k < KWIDTH; ++k)
-            for (int oc = 0; oc < OUT_CH; ++oc)
-                g_wt[k * OUT_CH + oc] = raw[oc * KWIDTH + k];
-
-        g_loaded = true;
+        std::fprintf(stderr, "[GGML] Loaded %-45s %lld floats\n",
+            filepath, (long long)expected_floats);
         return true;
     }
 
     // =========================================================================
-    // basecall_signal — GGML Graph Verification + AVX2 Conv1D Decoder
+    // load_weights_once — Populates the static weight cache from disk.
     //
-    // Pipeline:
-    //   Phase 1: GGML linkage proof — allocate tensor, scale, compute graph
-    //   Phase 2: Hand-tuned AVX2 Conv1D + greedy argmax (production path)
+    // Called on first invocation only. Reads conv0 weight/bias and the full
+    // CRF linear weight [256, 96], then extracts the [5, 16] projection slice.
+    // =========================================================================
+    static bool load_weights_once() {
+        if (g_weights_loaded) return true;
+
+        char path[256];
+
+        // Conv0 weight: PyTorch [out_ch=16, in_ch=1, kw=5] = 80 floats
+        // Loaded as F32 then immediately converted to F16 for ggml_conv_1d.
+        std::vector<float> conv_w_f32;
+        std::snprintf(path, sizeof(path), "%s0.conv.weight.tensor", MODEL_DIR);
+        if (!load_tensor_from_zip(path, conv_w_f32,
+                CONV_OUT_CH * CONV_IN_CH * CONV_KWIDTH))
+            return false;
+        g_conv_w_f16.resize(conv_w_f32.size());
+        ggml_fp32_to_fp16_row(conv_w_f32.data(), g_conv_w_f16.data(),
+            static_cast<int64_t>(conv_w_f32.size()));
+
+        // Conv0 bias: [16] = 16 floats
+        std::snprintf(path, sizeof(path), "%s0.conv.bias.tensor", MODEL_DIR);
+        if (!load_tensor_from_zip(path, g_conv_b, CONV_OUT_CH))
+            return false;
+
+        // Linear (CRF encoder) weight: PyTorch [256, 96] = 24576 floats
+        std::vector<float> linear_full;
+        std::snprintf(path, sizeof(path), "%s9.linear.weight.tensor", MODEL_DIR);
+        if (!load_tensor_from_zip(path, linear_full, 256 * LINEAR_IN_FULL))
+            return false;
+
+        // Extract [5, 16] projection from the [256, 96] CRF encoder weight.
+        // Full pipeline: signal → conv0 → conv1 → conv2 → 5×LSTM(96) → linear(96→256)
+        // MVP shortcut: signal → conv0(16ch) → linear(16→5)
+        // Take the first 5 rows × first 16 columns.
+        g_proj_w.resize(NUM_CLASSES * CONV_OUT_CH);
+        for (int c = 0; c < NUM_CLASSES; ++c)
+            for (int f = 0; f < CONV_OUT_CH; ++f)
+                g_proj_w[c * CONV_OUT_CH + f] = linear_full[c * LINEAR_IN_FULL + f];
+
+        std::fprintf(stderr, "[GGML] Extracted projection weight {%d, %d} from CRF encoder\n",
+            CONV_OUT_CH, NUM_CLASSES);
+
+        g_weights_loaded = true;
+        return true;
+    }
+
+    // =========================================================================
+    // basecall_signal — GGML Computation Graph Execution
+    //
+    // Accepts raw int16_t signal from the Rust SignalStream, builds and
+    // executes the full GGML graph, returns the decoded DNA sequence.
     // =========================================================================
     rust::String basecall_signal(rust::Slice<const int16_t> signal) {
-        const auto n = static_cast<int>(signal.size());
-        if (n < KWIDTH || !ensure_weights()) {
+        const auto n = static_cast<int64_t>(signal.size());
+        if (n < CONV_KWIDTH) {
             return rust::String();
         }
 
         // =================================================================
-        // GGML INFERENCE SCAFFOLD — Prove linkage and graph execution
-        //
-        // 1. Initialize a constrained GGML context (256 MB ceiling)
-        // 2. Allocate a 1D float tensor for the signal
-        // 3. Copy int16_t signal data into the GGML tensor
-        // 4. Apply ggml_scale as a graph operation (standardization)
-        // 5. Build and compute the graph via AVX2
-        // 6. Read back a value to prove the round-trip works
-        // 7. Free the context — no leaks across FFI
+        // 1. Load weights from disk (first call only — cached in statics)
+        // =================================================================
+        if (!load_weights_once()) {
+            std::fprintf(stderr, "[GGML] FATAL: weight loading failed\n");
+            return rust::String();
+        }
+
+        // =================================================================
+        // 2. Initialize GGML context (256 MB ceiling)
         // =================================================================
         struct ggml_init_params ggml_params = {
             /*.mem_size   =*/ GGML_MEM_BUDGET,
-            /*.mem_buffer =*/ nullptr,    // GGML allocates internally
+            /*.mem_buffer =*/ nullptr,
             /*.no_alloc   =*/ false,
         };
 
         struct ggml_context* ctx = ggml_init(ggml_params);
-        if (ctx) {
-            // Allocate a 1D float tensor sized to the incoming signal
-            struct ggml_tensor* sig_tensor = ggml_new_tensor_1d(
-                ctx, GGML_TYPE_F32, static_cast<int64_t>(n));
-
-            // Copy int16_t signal into the GGML float tensor
-            float* tensor_data = reinterpret_cast<float*>(sig_tensor->data);
-            for (int i = 0; i < n; ++i) {
-                tensor_data[i] = static_cast<float>(signal[i]);
-            }
-
-            // Apply ggml_scale: multiply every element by 1/SIG_STD
-            // This is the standardization denominator, proving GGML math works
-            struct ggml_tensor* scaled = ggml_scale(ctx, sig_tensor, SIG_ISTD);
-
-            // Build the computation graph
-            struct ggml_cgraph* graph = ggml_new_graph(ctx);
-            ggml_build_forward_expand(graph, scaled);
-
-            // Execute the graph on 1 thread (single-core edge device)
-            ggml_graph_compute_with_ctx(ctx, graph, 1);
-
-            // Read back first value to prove the round-trip:
-            // input[0] was signal[0] as float, output should be signal[0] / 24.0
-            float proof = ggml_get_f32_1d(scaled, 0);
-            std::fprintf(stderr,
-                "[GGML] Context OK | Tensor %lld floats | "
-                "Scale proof: %.4f (expected %.4f)\n",
-                static_cast<long long>(n), proof,
-                static_cast<float>(signal[0]) * SIG_ISTD);
-
-            // Free the entire GGML context — prevents memory leaks across FFI
-            ggml_free(ctx);
-        } else {
-            std::fprintf(stderr, "[GGML] WARNING: context init failed, "
-                "continuing with hand-tuned path\n");
+        if (!ctx) {
+            std::fprintf(stderr, "[GGML] FATAL: context allocation failed\n");
+            return rust::String();
         }
 
         // =================================================================
-        // PRODUCTION PATH — Hand-tuned AVX2 Conv1D + Greedy Argmax
+        // 3. Populate GGML tensors from cached weight buffers
         // =================================================================
-        const int out_len = n;
-        std::string sequence;
-        sequence.reserve(static_cast<size_t>(out_len) / DECODE_STRIDE + 1);
 
+        // Conv0 weight: GGML shape {K=5, IC=1, OC=16} in F16
+        // ggml_conv_1d requires F16 kernel (im2col backend assertion).
+        struct ggml_tensor* conv_w = ggml_new_tensor_3d(ctx, GGML_TYPE_F16,
+            CONV_KWIDTH, CONV_IN_CH, CONV_OUT_CH);
+        std::memcpy(conv_w->data, g_conv_w_f16.data(),
+            g_conv_w_f16.size() * sizeof(ggml_fp16_t));
+
+        // Conv0 bias: {16} → reshaped to {1, 16} for broadcast over {OL, 16}
+        struct ggml_tensor* conv_b_raw = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, CONV_OUT_CH);
+        std::memcpy(conv_b_raw->data, g_conv_b.data(), g_conv_b.size() * sizeof(float));
+        struct ggml_tensor* conv_b = ggml_reshape_2d(ctx, conv_b_raw, 1, CONV_OUT_CH);
+
+        // Projection weight: GGML shape {16, 5}
+        struct ggml_tensor* proj_w = ggml_new_tensor_2d(ctx, GGML_TYPE_F32,
+            CONV_OUT_CH, NUM_CLASSES);
+        std::memcpy(proj_w->data, g_proj_w.data(), g_proj_w.size() * sizeof(float));
+
+        // =================================================================
+        // 4. Create input tensor — standardize signal
+        //    Normalization: (x - 94.0) / 24.0
+        // =================================================================
+        struct ggml_tensor* input_f32 = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, n);
+        {
+            float* dst = reinterpret_cast<float*>(input_f32->data);
+            for (int64_t i = 0; i < n; ++i)
+                dst[i] = (static_cast<float>(signal[i]) - SIG_MEAN) * SIG_ISTD;
+        }
+
+        // Reshape to {N, 1} for ggml_conv_1d (expects {length, in_channels})
+        struct ggml_tensor* input_2d = ggml_reshape_2d(ctx, input_f32, n, CONV_IN_CH);
+
+        // =================================================================
+        // 5. Build the GGML computation graph
+        // =================================================================
+
+        // a) Conv1D: kernel{5,1,16} F16 × input{N,1} F32 → {OL, 16, 1}
+        //    OL = (N + 2*pad - kw) / stride + 1 = N (for pad=2, kw=5, stride=1)
+        struct ggml_tensor* conv_out = ggml_conv_1d(ctx, conv_w, input_2d,
+            CONV_STRIDE, CONV_PAD, /*dilation=*/1);
+
+        // b) Add conv bias: broadcast {1, 16} across {OL, 16, 1}
+        struct ggml_tensor* biased = ggml_add(ctx, conv_out, conv_b);
+
+        // c) Swish activation (SiLU): x * sigmoid(x)
+        struct ggml_tensor* activated = ggml_silu(ctx, biased);
+
+        // d) Clamp to [-0.5, 3.5] per config.toml
+        struct ggml_tensor* clamped = ggml_clamp(ctx, activated, CLAMP_LO, CLAMP_HI);
+
+        // e) Linear projection: transpose then matmul
+        //    clamped {OL, 16, 1} → transpose → {16, OL, 1}
+        struct ggml_tensor* transposed = ggml_cont(ctx, ggml_transpose(ctx, clamped));
+
+        // f) mul_mat: proj_w{16, 5} × transposed{16, OL} → logits{5, OL}
+        //    Each column of logits holds 5 class scores for one time position.
+        struct ggml_tensor* logits = ggml_mul_mat(ctx, proj_w, transposed);
+
+        // =================================================================
+        // 6. Execute the computation graph
+        // =================================================================
+        struct ggml_cgraph* graph = ggml_new_graph(ctx);
+        ggml_build_forward_expand(graph, logits);
+
+        struct ggml_cplan plan = ggml_graph_plan(graph, /*n_threads=*/1, /*threadpool=*/nullptr);
+
+        std::vector<uint8_t> work_buf;
+        if (plan.work_size > 0) {
+            work_buf.resize(plan.work_size);
+            plan.work_data = work_buf.data();
+        }
+
+        ggml_graph_compute(graph, &plan);
+
+        // =================================================================
+        // 7. Greedy CTC argmax decoder
+        //    logits layout: ne = {5, OL} → data[t * 5 + c]
+        // =================================================================
+        const int64_t OL = logits->ne[1];
+        const float* logit_data = reinterpret_cast<const float*>(logits->data);
+
+        std::string sequence;
+        sequence.reserve(static_cast<size_t>(OL) + 1);
         char prev_base = '\0';
 
-        for (int pos = 0; pos < out_len; pos += DECODE_STRIDE) {
+        for (int64_t t = 0; t < OL; ++t) {
+            const float* scores = &logit_data[t * NUM_CLASSES];
 
-            // --- AVX2 Conv1D: compute 16 activations at this position ---
-            __m256 acc_lo = _mm256_load_ps(&g_bias[0]);
-            __m256 acc_hi = _mm256_load_ps(&g_bias[8]);
-
-            for (int k = 0; k < KWIDTH; ++k) {
-                const int si = pos + k - PAD;
-
-                float sv = 0.0f;
-                if (si >= 0 && si < n) {
-                    sv = (static_cast<float>(signal[si]) - SIG_MEAN) * SIG_ISTD;
-                }
-
-                const __m256 v_sig = _mm256_set1_ps(sv);
-                const __m256 w_lo = _mm256_load_ps(&g_wt[k * OUT_CH]);
-                const __m256 w_hi = _mm256_load_ps(&g_wt[k * OUT_CH + 8]);
-
-                acc_lo = _mm256_add_ps(acc_lo, _mm256_mul_ps(v_sig, w_lo));
-                acc_hi = _mm256_add_ps(acc_hi, _mm256_mul_ps(v_sig, w_hi));
-            }
-
-            // --- Extract to scalar for swish + clamp ---
-            alignas(32) float act[OUT_CH];
-            _mm256_store_ps(&act[0], acc_lo);
-            _mm256_store_ps(&act[8], acc_hi);
-
-            for (int i = 0; i < OUT_CH; ++i) {
-                float x = act[i];
-                x = x / (1.0f + std::exp(-x));
-                if (x < CLAMP_LO) x = CLAMP_LO;
-                else if (x > CLAMP_HI) x = CLAMP_HI;
-                act[i] = x;
-            }
-
-            // --- Greedy argmax decoder ---
-            float scores[NUM_CLASSES];
-            scores[0] = act[0]  + act[1]  + act[2];
-            scores[1] = act[3]  + act[4]  + act[5];
-            scores[2] = act[6]  + act[7]  + act[8];
-            scores[3] = act[9]  + act[10] + act[11];
-            scores[4] = act[12] + act[13] + act[14] + act[15];
-
+            // Argmax over 5 classes
             int best = 0;
             float best_score = scores[0];
             for (int c = 1; c < NUM_CLASSES; ++c) {
@@ -242,7 +314,7 @@ namespace helixedge {
                 }
             }
 
-            // CTC-style output: suppress blanks, collapse consecutive duplicates
+            // CTC: suppress blanks (class 0), collapse consecutive duplicates
             if (best != 0) {
                 const char base = LABELS[best];
                 if (base != prev_base) {
@@ -253,6 +325,23 @@ namespace helixedge {
                 prev_base = '\0';
             }
         }
+
+        // =================================================================
+        // 8. Diagnostic telemetry (first invocation only)
+        // =================================================================
+        static bool g_first_decode = true;
+        if (g_first_decode) {
+            std::fprintf(stderr,
+                "[GGML] First decode: %lld positions → %zu bases  (seq[0..40]=\"%.40s\")\n",
+                (long long)OL, sequence.size(),
+                sequence.empty() ? "<empty>" : sequence.c_str());
+            g_first_decode = false;
+        }
+
+        // =================================================================
+        // 9. Memory safety: free the entire GGML compute context
+        // =================================================================
+        ggml_free(ctx);
 
         return rust::String(sequence.data(), sequence.size());
     }
