@@ -4,28 +4,25 @@ mod transform;
 use ingestion::FastqStream;
 use std::time::Instant;
 
-// The cxx::bridge macro defines the boundary between Rust and C++
 #[cxx::bridge(namespace = "helixedge")]
 mod ffi {
     unsafe extern "C++" {
         include!("alignment.h");
         fn engine_ping();
+        fn align_sequence(sequence: &str);
     }
 }
 
 fn main() {
-    println!("Initializing HelixEdge Pipeline [Production Stress Test]...");
+    println!("Initializing HelixEdge Pipeline [Full Unified Integration]...");
 
-    // 1. Verify C++ FFI Bridge is stable before processing massive data
     ffi::engine_ping();
 
-    // 2. Target the 1.8GB Patient 2 payload
     let file_path = "data/raw_fastq/barcode02/barcode02.fastq";
     println!("Target Payload: {}", file_path);
 
     let start_time = Instant::now();
 
-    // 3. Initialize the highly optimized O(1) Iterator (Component A)
     let stream = match FastqStream::new(file_path) {
         Ok(s) => s,
         Err(e) => {
@@ -37,18 +34,28 @@ fn main() {
     let mut total_reads = 0;
     let mut passed_reads = 0;
     let mut dropped_reads = 0;
+    let mut aligned_count = 0;
 
-    // 4. The Pipeline Execution
-    // Streaming 1.8GB of reads while recycling the same pre-allocated memory addresses
+    // The Pipeline Execution: A -> B -> C
     for read_result in stream {
         match read_result {
             Ok(raw_read) => {
                 total_reads += 1;
 
-                // Pass to Component B for Phred Quality Filtering
+                // Component B: Pure Functional Quality Filter
                 match transform::evaluate_quality(raw_read) {
-                    Some(_clean_read) => passed_reads += 1, // Ready for C++ matrix alignment
-                    None => dropped_reads += 1,             // Garbage data. Dropped from heap
+                    Some(clean_read) => {
+                        passed_reads += 1;
+
+                        // Component C: Pipe the first 3 clinical reads directly into C++
+                        if aligned_count < 3 {
+                            println!("\n[RUST ORCHESTRATOR] Piping Read ID {} to C++...", clean_read.id);
+                            // Zero-copy handoff to the Smith-Waterman Matrix
+                            ffi::align_sequence(&clean_read.sequence);
+                            aligned_count += 1;
+                        }
+                    },
+                    None => dropped_reads += 1, // Garbage data. Dropped from heap
                 }
             }
             Err(e) => eprintln!("Stream Warning: Corrupted chunk detected - {}", e),
@@ -57,9 +64,10 @@ fn main() {
 
     let duration = start_time.elapsed();
 
-    println!("--- Transformation Telemetry ---");
+    println!("\n--- Pipeline Telemetry ---");
     println!("Total Reads Parsed: {}", total_reads);
     println!("Clinical-Grade Reads Passed: {}", passed_reads);
+    println!("Reads Aligned by C++ Engine: {}", aligned_count);
     println!("Low-Quality Reads Dropped: {}", dropped_reads);
 
     let retention = if total_reads > 0 {
