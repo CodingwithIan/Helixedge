@@ -1,3 +1,5 @@
+pub mod signal_stream;
+
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
 

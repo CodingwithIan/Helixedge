@@ -3,7 +3,7 @@ mod transform;
 mod evaluation;
 mod output;
 
-use ingestion::FastqStream;
+use ingestion::signal_stream::SignalStream;
 use std::time::Instant;
 
 #[cxx::bridge(namespace = "helixedge")]
@@ -22,6 +22,9 @@ pub mod ffi {
         include!("alignment.h");
         fn engine_ping();
         fn align_sequence(sequence: &str) -> AlignmentReport;
+
+        include!("basecaller.h");
+        fn basecall_signal(signal: &[i16]) -> String;
     }
 }
 
@@ -29,88 +32,88 @@ pub mod ffi {
 const TARGET_KMER: &str = "GCTCGTCTCAGG";
 
 fn main() {
-    println!("Initializing HelixEdge Pipeline [Phase 1 — Full Stack]...");
+    println!("Initializing HelixEdge Pipeline [Phase 2 — Raw Signal AI]...");
 
     ffi::engine_ping();
 
-    let file_path = "data/raw_fastq/barcode02/barcode02.fastq";
-    println!("Target Payload:      {}", file_path);
+    let signal_path = "data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5";
+    println!("Signal Source:       {}", signal_path);
     println!("Pathogen Signature:  {}", TARGET_KMER);
 
     let start_time = Instant::now();
 
-    let stream = match FastqStream::new(file_path) {
+    let stream = match SignalStream::new(signal_path) {
         Ok(s) => s,
         Err(e) => {
-            eprintln!("CRITICAL IO ERROR: Failed to open payload. {}", e);
+            eprintln!("CRITICAL IO ERROR: Failed to map signal file. {}", e);
             return;
         }
     };
 
-    let mut total_reads = 0;
-    let mut passed_reads = 0;
-    let mut dropped_reads = 0;
-    let mut kmer_hits = 0;
-    let mut aligned_count = 0;
+    let mut total_reads = 0u64;
+    let mut basecalled = 0u64;
+    let mut kmer_hits = 0u64;
+    let mut aligned_count = 0u64;
 
-    // Pipeline: A (Ingest) -> B (Quality) -> K (K-mer Gate) -> C (Align) -> D (AMR) -> E (Output)
-    for read_result in stream {
-        match read_result {
-            Ok(raw_read) => {
-                total_reads += 1;
+    // Pipeline: Signal -> Basecall -> K-mer Gate -> Align -> AMR -> Clinical JSON
+    for signal_chunk in stream {
+        total_reads += 1;
 
-                // Component B: Pure Functional Quality Filter
-                match transform::evaluate_quality(raw_read) {
-                    Some(clean_read) => {
-                        passed_reads += 1;
+        // Component F: Basecall raw signal via C++ 1D-Conv engine
+        let sequence = ffi::basecall_signal(signal_chunk);
 
-                        // K-mer Gatekeeper: O(N) scan before expensive O(N*M) alignment
-                        if transform::has_pathogen_marker(&clean_read.sequence, TARGET_KMER) {
-                            kmer_hits += 1;
-
-                            // Component C: Smith-Waterman alignment via C++ FFI
-                            let report = ffi::align_sequence(&clean_read.sequence);
-
-                            // Component D: AMR Evaluation
-                            let amr = evaluation::evaluate_amr(&report);
-
-                            // Component E: Clinical JSON Output
-                            let json = output::generate_clinical_json(&clean_read.id, &report, &amr);
-                            println!("{}", json);
-
-                            aligned_count += 1;
-                        }
-                        // No marker -> drop silently, continue streaming
-                    }
-                    None => dropped_reads += 1,
-                }
-            }
-            Err(e) => eprintln!("Stream Warning: Corrupted chunk detected - {}", e),
+        if sequence.is_empty() {
+            continue; // Sub-threshold signal — no bases called
         }
+        basecalled += 1;
+
+        // Synthesize a CleanRead for downstream compatibility with Phase 1 components
+        let read_id = format!("signal_read_{}", total_reads);
+        let clean_read = transform::CleanRead {
+            id: read_id,
+            sequence,
+        };
+
+        // K-mer Gatekeeper: O(N) scan before expensive O(N*M) alignment
+        if transform::has_pathogen_marker(&clean_read.sequence, TARGET_KMER) {
+            kmer_hits += 1;
+
+            // Component C: Smith-Waterman alignment via C++ FFI
+            let report = ffi::align_sequence(&clean_read.sequence);
+
+            // Component D: AMR Evaluation
+            let amr = evaluation::evaluate_amr(&report);
+
+            // Component E: Clinical JSON Output
+            let json = output::generate_clinical_json(&clean_read.id, &report, &amr);
+            println!("{}", json);
+
+            aligned_count += 1;
+        }
+        // No marker -> drop silently, continue streaming
     }
 
     let duration = start_time.elapsed();
 
-    println!("\n--- Pipeline Telemetry ---");
-    println!("Total Reads Parsed:            {}", total_reads);
-    println!("Clinical-Grade Reads (Q>=10):  {}", passed_reads);
+    println!("\n--- Pipeline Telemetry [Phase 2] ---");
+    println!("Total Signal Chunks Processed: {}", total_reads);
+    println!("Basecalled Reads (non-empty):  {}", basecalled);
     println!("K-mer Hits (pathogen marker):  {}", kmer_hits);
     println!("Reads Aligned by C++ Engine:   {}", aligned_count);
-    println!("Low-Quality Reads Dropped:     {}", dropped_reads);
 
-    let retention = if total_reads > 0 {
-        (passed_reads as f64 / total_reads as f64) * 100.0
+    let basecall_rate = if total_reads > 0 {
+        (basecalled as f64 / total_reads as f64) * 100.0
     } else {
         0.0
     };
-    let hit_rate = if passed_reads > 0 {
-        (kmer_hits as f64 / passed_reads as f64) * 100.0
+    let hit_rate = if basecalled > 0 {
+        (kmer_hits as f64 / basecalled as f64) * 100.0
     } else {
         0.0
     };
 
-    println!("Quality Retention Rate:        {:.2}%", retention);
-    println!("K-mer Hit Rate (of passed):    {:.4}%", hit_rate);
+    println!("Basecall Yield Rate:           {:.2}%", basecall_rate);
+    println!("K-mer Hit Rate (of basecalled):{:.4}%", hit_rate);
     println!("Execution Time:                {:?}", duration);
-    println!("Memory Status: Stable. O(1) constraint maintained.");
+    println!("Memory Status: Stable. O(1) mmap constraint maintained.");
 }

@@ -6,6 +6,8 @@ edition = "2021"
 [dependencies]
 # The crate that generates safe C++ bindings
 cxx = "1.0"
+# Zero-copy memory-mapped file I/O for raw signal streaming
+memmap2 = "0.9"
 
 [build-dependencies]
 # The crate that compiles our C++ engine during the Cargo build step
