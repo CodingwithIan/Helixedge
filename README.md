@@ -10,50 +10,50 @@ HelixEdge processes Oxford Nanopore sequencing data on resource-constrained edge
 
 ```mermaid
 graph TB
-    subgraph HW["🔬 Hardware Layer"]
-        MINION["Oxford Nanopore MinION Mk1B<br/>USB 3.0 · ~4,000 reads/batch"]
+    subgraph HW["Hardware Layer"]
+        MINION["Oxford Nanopore MinION Mk1B\nUSB 3.0 / ~4000 reads per batch"]
     end
 
-    subgraph INGEST["Component A — Ingestion (Rust)"]
-        MMAP["memmap2 · Zero-Copy mmap<br/>OS page cache · no heap alloc"]
-        ZCOPY["zerocopy crate<br/>FromBytes · AsBytes · Unaligned"]
+    subgraph INGEST["Component A - Ingestion (Rust)"]
+        MMAP["memmap2 Zero-Copy mmap\nOS page cache / no heap alloc"]
+        ZCOPY["zerocopy crate\nFromBytes / AsBytes / Unaligned"]
         MMAP --> ZCOPY
     end
 
-    subgraph BASECALL["Component B — Basecalling (C++ / GGML)"]
-        QUANT["INT8 Quantization<br/>4× memory reduction vs FP32"]
-        SIMD["SIMD CPU Dispatcher<br/>AVX2 → 256-bit YMM · SSE4.1 → 128-bit XMM"]
+    subgraph BASECALL["Component B - Basecalling (C++ GGML)"]
+        QUANT["INT8 Quantization\n4x memory reduction vs FP32"]
+        SIMD["SIMD CPU Dispatcher\nAVX2 256-bit YMM / SSE4.1 128-bit XMM"]
         QUANT --> SIMD
     end
 
-    subgraph ALIGN["Component C — Alignment (C++)"]
-        SPLITIDX["Split-Index Strategy<br/>Chunked ref db · ≤1.0 GB per subset"]
-        SW["Smith-Waterman (Parasail)<br/>Farrar striped · SIMD-vectorized"]
+    subgraph ALIGN["Component C - Alignment (C++)"]
+        SPLITIDX["Split-Index Strategy\nChunked ref db / max 1.0 GB per subset"]
+        SW["Smith-Waterman via Parasail\nFarrar striped / SIMD-vectorized"]
         SPLITIDX --> SW
     end
 
-    subgraph EVAL["Component D — AMR Evaluation (Rust)"]
-        AC["Aho-Corasick Automaton<br/>O(N+Z) · Compressed Double-Array"]
-        KMER["K-mer Gatekeeper<br/>O(N) pure-functional filter"]
+    subgraph EVAL["Component D - AMR Evaluation (Rust)"]
+        KMER["K-mer Gatekeeper\nO(N) pure-functional filter"]
+        AC["Aho-Corasick Automaton\nO(N+Z) / Compressed Double-Array"]
         KMER --> AC
     end
 
-    subgraph OUTPUT["Component E — Output (Rust)"]
-        JSON["Deterministic Clinical JSON<br/>Mode A · Mode B"]
-        CRAM["CRAM Compression<br/>50–70% smaller than BAM"]
-        SQLITE["SQLite · Protocol Buffers<br/>Local persistence + IPC"]
+    subgraph OUTPUT["Component E - Output (Rust)"]
+        JSON["Deterministic Clinical JSON\nMode A / Mode B"]
+        CRAM["CRAM Compression\n50-70 pct smaller than BAM"]
+        SQLITE["SQLite + Protocol Buffers\nLocal persistence and IPC"]
         JSON --> CRAM
         JSON --> SQLITE
     end
 
     subgraph UI["Flutter UI Layer"]
-        MODEA["Mode A — Clinical Triage<br/>Red Card · Instant decision"]
-        MODEB["Mode B — Lab Analytics<br/>K-mer counts · QC histograms"]
+        MODEA["Mode A - Clinical Triage\nRed Card / Instant decision"]
+        MODEB["Mode B - Lab Analytics\nK-mer counts / QC histograms"]
     end
 
-    MINION -->|"Raw ionic current .POD5/.FASTQ"| INGEST
+    MINION -->|"Raw ionic current POD5/FASTQ"| INGEST
     INGEST -->|"Immutable FFI pointer"| BASECALL
-    BASECALL -->|"Nucleotide stream A,C,G,T"| ALIGN
+    BASECALL -->|"Nucleotide stream ACGT"| ALIGN
     ALIGN -->|"Aligned reads + coordinates"| EVAL
     EVAL -->|"AMR resistance profile"| OUTPUT
     OUTPUT -->|"Protobuf IPC"| UI
@@ -74,35 +74,30 @@ graph TB
 ```mermaid
 sequenceDiagram
     participant HW as MinION Mk1B
-    participant A as Component A<br/>Ingestion (Rust)
-    participant B as Component B<br/>Basecalling (C++/GGML)
-    participant C as Component C<br/>Alignment (C++)
-    participant D as Component D<br/>AMR Eval (Rust)
-    participant E as Component E<br/>Output (Rust)
+    participant A as Ingestion (Rust)
+    participant B as Basecalling (C++/GGML)
+    participant C as Alignment (C++)
+    participant D as AMR Eval (Rust)
+    participant E as Output (Rust)
     participant UI as Flutter UI
 
-    HW->>A: Raw .POD5 ionic current stream<br/>(USB 3.0, ~4,000 reads/batch)
-    Note over A: mmap() to OS page cache<br/>zerocopy cast to &[u8]<br/>Heap alloc = O(1)
+    HW->>A: Raw POD5 ionic current via USB 3.0
+    Note over A: mmap to OS page cache<br/>zerocopy cast, heap alloc = O(1)
 
-    A->>B: *const u8 FFI pointer (immutable)<br/>Rust retains ownership
-
+    A->>B: Immutable FFI pointer, Rust retains ownership
     Note over B: INT8 quantization<br/>AVX2 SIMD convolution<br/>GGML tensor inference
 
-    B->>C: Nucleotide sequence {A,C,G,T}<br/>(immutable stream)
+    B->>C: Nucleotide stream ACGT
+    Note over C: Load ref chunk max 1.0 GB<br/>Striped Smith-Waterman<br/>Drop chunk, load next, repeat
 
-    Note over C: Load ref chunk D1 (1.0 GB)<br/>Smith-Waterman striped<br/>Drop D1, load D2, repeat
-
-    C->>D: Aligned reads + coordinates
-
+    C->>D: Aligned reads and coordinates
     Note over D: K-mer O(N) pre-filter<br/>Aho-Corasick FSM traversal<br/>O(N+Z) AMR matching
 
     D->>E: Resistance profile flags
-
     Note over E: Deterministic JSON emit<br/>CRAM compression<br/>SQLite persistence
 
     E->>UI: Protobuf IPC message
-
-    UI-->>UI: Mode A: Red Card directive<br/>Mode B: Lab analytics view
+    UI-->>UI: Mode A: Red Card directive / Mode B: Lab view
 
     Note over A,E: Each chunk processed then dropped<br/>from virtual address space (lazy eval)
 ```
