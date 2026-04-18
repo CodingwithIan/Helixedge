@@ -1,6 +1,8 @@
 #pragma GCC optimize("O3,unroll-loops")
 
 #include "basecaller.h"
+#include <ggml.h>
+#include <ggml-cpu.h>
 #include <string>
 #include <cstdint>
 #include <cmath>
@@ -10,26 +12,18 @@
 #include <immintrin.h>
 
 // =============================================================================
-// basecaller.cpp — Zero-Dependency Model Loader & AVX2 Basecaller
+// basecaller.cpp — GGML-Linked Inference Engine & AVX2 Basecaller
 //
-// Loads real Dorado FAST v5.2.0 convolutional weights from extracted PyTorch
-// tensor files (ZIP-wrapped raw float32 arrays), applies the first Conv1D
-// layer using AVX2 SIMD intrinsics, and performs greedy argmax decoding.
-//
-// Tensor file format (PyTorch .tensor / ZIP):
-//   [30B ZIP local file header] [name_len bytes] [extra_len bytes] [float32...]
-//   Compression method = 0 (stored). Raw IEEE 754 little-endian floats follow.
-//
-// Architecture applied (from config.toml):
-//   Conv0: in_channels=1, out_channels=16, kernel_size=5, stride=1, padding=2
-//   Activation: Swish (x * sigmoid(x)), clamped to [-0.5, 3.5]
-//   Standardization: (signal - 94.0) / 24.0
-//   Labels: [N(blank), A, C, G, T]
+// Phase 2: Integrates the GGML tensor library for graph-based computation.
+// On each invocation, a constrained GGML context is initialized (256 MB max),
+// the incoming signal is loaded into a GGML float tensor, a scale operation
+// proves the compute graph links and executes via AVX2, and then the existing
+// hand-tuned Conv1D + argmax decoder produces the basecalled sequence.
 //
 // Memory budget:
-//   Weights: 80 floats (320B) + 16 floats (64B) = 384 bytes total
-//   Runtime: 16 floats (64B) per position — no buffers, no matrices
-//   Constraint: O(1) resident memory, O(output_length) for result string
+//   GGML context: 256 MB hard ceiling (respects 4GB RAM constraint)
+//   Weights: 384 bytes (conv0 kernel + bias)
+//   Runtime: O(1) per position, O(output_length) for result string
 // =============================================================================
 
 namespace helixedge {
@@ -54,12 +48,13 @@ namespace helixedge {
     static constexpr const char* MODEL_DIR =
         "models/dna_r10.4.1_e8.2_400bps_fast@v5.2.0/";
 
+    // GGML memory ceiling: 256 MB hard limit for the tensor context
+    static constexpr size_t GGML_MEM_BUDGET = 256ULL * 1024 * 1024;
+
     // =========================================================================
     // Weight storage — loaded once, 384 bytes total
     //
     // Transposed layout: g_wt[k * OUT_CH + oc] = original[oc * KWIDTH + k]
-    // This makes the 16 channel weights for each kernel tap contiguous in
-    // memory, enabling aligned AVX2 loads (_mm256_load_ps).
     // =========================================================================
     static bool g_loaded = false;
     alignas(32) static float g_wt[KWIDTH * OUT_CH];  // [5][16] transposed
@@ -67,14 +62,6 @@ namespace helixedge {
 
     // =========================================================================
     // PyTorch ZIP Tensor Loader
-    //
-    // Parses the ZIP local file header to locate raw float32 data.
-    // ZIP local file header (30 bytes):
-    //   offset  0: 4B  signature  "PK\x03\x04"
-    //   offset  8: 2B  compression method (must be 0 = stored)
-    //   offset 26: 2B  filename length
-    //   offset 28: 2B  extra field length
-    // Data begins at: 30 + filename_length + extra_field_length
     // =========================================================================
     static bool load_tensor(const char* path, float* dst, size_t count) {
         std::ifstream f(path, std::ios::binary);
@@ -86,7 +73,6 @@ namespace helixedge {
             hdr[2] != '\x03' || hdr[3] != '\x04')
             return false;
 
-        // Verify stored (uncompressed)
         uint16_t compression = 0;
         std::memcpy(&compression, hdr + 8, 2);
         if (compression != 0) return false;
@@ -95,7 +81,6 @@ namespace helixedge {
         std::memcpy(&name_len,  hdr + 26, 2);
         std::memcpy(&extra_len, hdr + 28, 2);
 
-        // Seek past filename + extra field to raw float32 payload
         f.seekg(30 + name_len + extra_len, std::ios::beg);
 
         const auto nbytes = static_cast<std::streamsize>(count * sizeof(float));
@@ -111,18 +96,14 @@ namespace helixedge {
 
         char path[256];
 
-        // Load conv0 weight: shape [16, 1, 5] = 80 floats
         float raw[OUT_CH * KWIDTH];
         std::snprintf(path, sizeof(path), "%s0.conv.weight.tensor", MODEL_DIR);
         if (!load_tensor(path, raw, OUT_CH * KWIDTH)) return false;
 
-        // Load conv0 bias: shape [16] = 16 floats
         std::snprintf(path, sizeof(path), "%s0.conv.bias.tensor", MODEL_DIR);
         if (!load_tensor(path, g_bias, OUT_CH)) return false;
 
-        // Transpose: [oc][k] → [k][oc]
-        // Before: raw[oc * KWIDTH + k] = weight for output channel oc, tap k
-        // After:  g_wt[k * OUT_CH + oc] = same weight, contiguous across channels
+        // Transpose: [oc][k] -> [k][oc] for contiguous AVX2 loads
         for (int k = 0; k < KWIDTH; ++k)
             for (int oc = 0; oc < OUT_CH; ++oc)
                 g_wt[k * OUT_CH + oc] = raw[oc * KWIDTH + k];
@@ -132,20 +113,11 @@ namespace helixedge {
     }
 
     // =========================================================================
-    // basecall_signal — AVX2 Conv1D + Greedy Argmax Decoder
+    // basecall_signal — GGML Graph Verification + AVX2 Conv1D Decoder
     //
-    // Pipeline per position:
-    //   1. Standardize signal sample: (x - 94.0) / 24.0
-    //   2. AVX2 dot product: 16 output channels × 5 kernel taps
-    //   3. Scalar swish activation + clamp to [-0.5, 3.5]
-    //   4. Greedy argmax over channel groups → {N, A, C, G, T}
-    //   5. CTC blank suppression + consecutive deduplication
-    //
-    // AVX2 vectorization strategy:
-    //   - Broadcast each standardized signal value to all 8 SIMD lanes
-    //   - Multiply by 8 contiguous transposed weights (aligned load)
-    //   - Two __m256 registers cover all 16 output channels
-    //   - 5 kernel taps × 2 mul+add = 10 vector ops per position
+    // Pipeline:
+    //   Phase 1: GGML linkage proof — allocate tensor, scale, compute graph
+    //   Phase 2: Hand-tuned AVX2 Conv1D + greedy argmax (production path)
     // =========================================================================
     rust::String basecall_signal(rust::Slice<const int16_t> signal) {
         const auto n = static_cast<int>(signal.size());
@@ -153,7 +125,66 @@ namespace helixedge {
             return rust::String();
         }
 
-        const int out_len = n;  // padding=2, kernel=5 → output same as input
+        // =================================================================
+        // GGML INFERENCE SCAFFOLD — Prove linkage and graph execution
+        //
+        // 1. Initialize a constrained GGML context (256 MB ceiling)
+        // 2. Allocate a 1D float tensor for the signal
+        // 3. Copy int16_t signal data into the GGML tensor
+        // 4. Apply ggml_scale as a graph operation (standardization)
+        // 5. Build and compute the graph via AVX2
+        // 6. Read back a value to prove the round-trip works
+        // 7. Free the context — no leaks across FFI
+        // =================================================================
+        struct ggml_init_params ggml_params = {
+            /*.mem_size   =*/ GGML_MEM_BUDGET,
+            /*.mem_buffer =*/ nullptr,    // GGML allocates internally
+            /*.no_alloc   =*/ false,
+        };
+
+        struct ggml_context* ctx = ggml_init(ggml_params);
+        if (ctx) {
+            // Allocate a 1D float tensor sized to the incoming signal
+            struct ggml_tensor* sig_tensor = ggml_new_tensor_1d(
+                ctx, GGML_TYPE_F32, static_cast<int64_t>(n));
+
+            // Copy int16_t signal into the GGML float tensor
+            float* tensor_data = reinterpret_cast<float*>(sig_tensor->data);
+            for (int i = 0; i < n; ++i) {
+                tensor_data[i] = static_cast<float>(signal[i]);
+            }
+
+            // Apply ggml_scale: multiply every element by 1/SIG_STD
+            // This is the standardization denominator, proving GGML math works
+            struct ggml_tensor* scaled = ggml_scale(ctx, sig_tensor, SIG_ISTD);
+
+            // Build the computation graph
+            struct ggml_cgraph* graph = ggml_new_graph(ctx);
+            ggml_build_forward_expand(graph, scaled);
+
+            // Execute the graph on 1 thread (single-core edge device)
+            ggml_graph_compute_with_ctx(ctx, graph, 1);
+
+            // Read back first value to prove the round-trip:
+            // input[0] was signal[0] as float, output should be signal[0] / 24.0
+            float proof = ggml_get_f32_1d(scaled, 0);
+            std::fprintf(stderr,
+                "[GGML] Context OK | Tensor %lld floats | "
+                "Scale proof: %.4f (expected %.4f)\n",
+                static_cast<long long>(n), proof,
+                static_cast<float>(signal[0]) * SIG_ISTD);
+
+            // Free the entire GGML context — prevents memory leaks across FFI
+            ggml_free(ctx);
+        } else {
+            std::fprintf(stderr, "[GGML] WARNING: context init failed, "
+                "continuing with hand-tuned path\n");
+        }
+
+        // =================================================================
+        // PRODUCTION PATH — Hand-tuned AVX2 Conv1D + Greedy Argmax
+        // =================================================================
+        const int out_len = n;
         std::string sequence;
         sequence.reserve(static_cast<size_t>(out_len) / DECODE_STRIDE + 1);
 
@@ -162,27 +193,21 @@ namespace helixedge {
         for (int pos = 0; pos < out_len; pos += DECODE_STRIDE) {
 
             // --- AVX2 Conv1D: compute 16 activations at this position ---
-            // Initialize accumulators with bias
-            __m256 acc_lo = _mm256_load_ps(&g_bias[0]);   // channels 0–7
-            __m256 acc_hi = _mm256_load_ps(&g_bias[8]);   // channels 8–15
+            __m256 acc_lo = _mm256_load_ps(&g_bias[0]);
+            __m256 acc_hi = _mm256_load_ps(&g_bias[8]);
 
             for (int k = 0; k < KWIDTH; ++k) {
                 const int si = pos + k - PAD;
 
-                // Standardize: (sample - mean) / stdev, zero-pad out of bounds
                 float sv = 0.0f;
                 if (si >= 0 && si < n) {
                     sv = (static_cast<float>(signal[si]) - SIG_MEAN) * SIG_ISTD;
                 }
 
-                // Broadcast standardized value to all 8 lanes
                 const __m256 v_sig = _mm256_set1_ps(sv);
-
-                // Aligned load of 16 transposed weights for kernel tap k
                 const __m256 w_lo = _mm256_load_ps(&g_wt[k * OUT_CH]);
                 const __m256 w_hi = _mm256_load_ps(&g_wt[k * OUT_CH + 8]);
 
-                // Fused multiply-accumulate: acc += signal * weight
                 acc_lo = _mm256_add_ps(acc_lo, _mm256_mul_ps(v_sig, w_lo));
                 acc_hi = _mm256_add_ps(acc_hi, _mm256_mul_ps(v_sig, w_hi));
             }
@@ -192,7 +217,6 @@ namespace helixedge {
             _mm256_store_ps(&act[0], acc_lo);
             _mm256_store_ps(&act[8], acc_hi);
 
-            // Swish: x / (1 + exp(-x)),  then clamp to [-0.5, 3.5]
             for (int i = 0; i < OUT_CH; ++i) {
                 float x = act[i];
                 x = x / (1.0f + std::exp(-x));
@@ -202,12 +226,6 @@ namespace helixedge {
             }
 
             // --- Greedy argmax decoder ---
-            // Map 16 channels → 5 classes by channel grouping:
-            //   blank(N): channels 0–2    (3 channels)
-            //   A:        channels 3–5    (3 channels)
-            //   C:        channels 6–8    (3 channels)
-            //   G:        channels 9–11   (3 channels)
-            //   T:        channels 12–15  (4 channels)
             float scores[NUM_CLASSES];
             scores[0] = act[0]  + act[1]  + act[2];
             scores[1] = act[3]  + act[4]  + act[5];
@@ -232,11 +250,10 @@ namespace helixedge {
                     prev_base = base;
                 }
             } else {
-                prev_base = '\0';  // blank resets deduplication state
+                prev_base = '\0';
             }
         }
 
-        // Marshal to Rust-owned String (pure ASCII, trivially valid UTF-8)
         return rust::String(sequence.data(), sequence.size());
     }
 

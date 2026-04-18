@@ -23,14 +23,15 @@ To compile and run the HelixEdge pipeline, the host machine must have:
 ## Data Environment Bootstrapping (CRITICAL)
 Because genomic payloads and AI weights are massive, the `/data/` and `/models/` directories are strictly excluded from version control. You **must** bootstrap your local environment before compiling.
 
-### 1. Initialize the GGML Submodule
-HelixEdge uses GGML for local tensor math.
+### Step 1: Initialize the GGML Submodule
+HelixEdge uses GGML as a git submodule for local tensor math and AI inference. The submodule lives at `ext/ggml` in the parent repository root (`helixedge_main/`). Run this from the top-level repo directory:
 ```bash
-git submodule add https://github.com/ggerganov/ggml.git ext/ggml
 git submodule update --init --recursive
 ```
+This pulls the GGML source tree that CMake will compile during `cargo build`.
 
-### 2. Download the AI Weights (Dorado Fast Model)
+### Step 2: Download the AI Weights (Dorado Fast Model)
+The basecaller requires the Oxford Nanopore Dorado Fast v5.2.0 convolutional weights. We use the `slow5-dorado` binary (v1.1.1) as a downloader to pull the official model files.
 ```bash
 mkdir -p models/
 cd models/
@@ -38,8 +39,10 @@ wget https://github.com/hiruna72/slow5-dorado/releases/download/v1.1.1/slow5-dor
 tar xf downloader.tar.xz
 find . -type f -name "slow5-dorado" -exec {} download --model dna_r10.4.1_e8.2_400bps_fast@v5.2.0 --models-directory . \;
 ```
+This deposits the extracted `.tensor` weight files into `models/dna_r10.4.1_e8.2_400bps_fast@v5.2.0/`.
 
-### 3. Sync the Raw Signal Telemetry (POD5)
+### Step 3: Sync the Raw Signal Telemetry (POD5) from AWS
+The pipeline ingests raw Oxford Nanopore POD5 electrical signal files. These are hosted on the ONT open-data S3 bucket (no credentials required).
 ```bash
 mkdir -p data/raw_signal/
 aws s3 cp --no-sign-request s3://ont-open-data/pathogen_surveillance_2025.09/raw/pod5/FBA61650_90b40ed4_5cd9d70b_0.pod5 data/raw_signal/

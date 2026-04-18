@@ -12,3 +12,5 @@ memmap2 = "0.9"
 [build-dependencies]
 # The crate that compiles our C++ engine during the Cargo build step
 cxx-build = "1.0"
+# CMake driver — compiles the GGML C library from source during build
+cmake = "0.1"
