@@ -1,15 +1,27 @@
 mod ingestion;
 mod transform;
+mod evaluation;
+mod output;
 
 use ingestion::FastqStream;
 use std::time::Instant;
 
 #[cxx::bridge(namespace = "helixedge")]
-mod ffi {
+pub mod ffi {
+    /// Shared struct: layout is agreed upon by both Rust (here) and C++ (generated header).
+    /// CXX generates helixedge_core/src/main.rs.h containing the C++ mirror of this struct.
+    struct AlignmentReport {
+        score: i32,
+        target_i: usize,
+        target_j: usize,
+        aligned_query: String,
+        aligned_ref: String,
+    }
+
     unsafe extern "C++" {
         include!("alignment.h");
         fn engine_ping();
-        fn align_sequence(sequence: &str);
+        fn align_sequence(sequence: &str) -> AlignmentReport;
     }
 }
 
@@ -17,13 +29,13 @@ mod ffi {
 const TARGET_KMER: &str = "GCTCGTCTCAGG";
 
 fn main() {
-    println!("Initializing HelixEdge Pipeline [K-mer Gatekeeper Enabled]...");
+    println!("Initializing HelixEdge Pipeline [Phase 1 — Full Stack]...");
 
     ffi::engine_ping();
 
     let file_path = "data/raw_fastq/barcode02/barcode02.fastq";
-    println!("Target Payload: {}", file_path);
-    println!("Pathogen Signature: {}", TARGET_KMER);
+    println!("Target Payload:      {}", file_path);
+    println!("Pathogen Signature:  {}", TARGET_KMER);
 
     let start_time = Instant::now();
 
@@ -41,7 +53,7 @@ fn main() {
     let mut kmer_hits = 0;
     let mut aligned_count = 0;
 
-    // The Pipeline: A (Ingest) -> B (Quality) -> K-mer Gate -> C (Align)
+    // Pipeline: A (Ingest) -> B (Quality) -> K (K-mer Gate) -> C (Align) -> D (AMR) -> E (Output)
     for read_result in stream {
         match read_result {
             Ok(raw_read) => {
@@ -55,11 +67,17 @@ fn main() {
                         // K-mer Gatekeeper: O(N) scan before expensive O(N*M) alignment
                         if transform::has_pathogen_marker(&clean_read.sequence, TARGET_KMER) {
                             kmer_hits += 1;
-                            println!(
-                                "\n[K-MER HIT] Read {} contains pathogen signature. Routing to C++...",
-                                clean_read.id
-                            );
-                            ffi::align_sequence(&clean_read.sequence);
+
+                            // Component C: Smith-Waterman alignment via C++ FFI
+                            let report = ffi::align_sequence(&clean_read.sequence);
+
+                            // Component D: AMR Evaluation
+                            let amr = evaluation::evaluate_amr(&report);
+
+                            // Component E: Clinical JSON Output
+                            let json = output::generate_clinical_json(&clean_read.id, &report, &amr);
+                            println!("{}", json);
+
                             aligned_count += 1;
                         }
                         // No marker -> drop silently, continue streaming
