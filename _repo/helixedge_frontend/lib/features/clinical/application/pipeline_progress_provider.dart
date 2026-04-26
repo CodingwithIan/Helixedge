@@ -54,7 +54,9 @@ class PipelineNotifier extends Notifier<PipelineStatus> {
     state = PipelineStatus.readingSignal;
 
     final ingestionState = ref.read(ingestionStateProvider);
-    final payload = ingestionState.selectedPayload ?? "data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5";
+    final payload =
+        ingestionState.selectedPayload ??
+        "data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5";
     final profile = ingestionState.executionProfile == ExecutionProfile.triage
         ? "triage"
         : "lab";
