@@ -12,6 +12,7 @@
 // parameter type, enabling zero-copy signal transfer across the FFI boundary.
 // =============================================================================
 
-namespace helixedge {
-    rust::String basecall_signal(rust::Slice<const int16_t> signal);
+namespace helixedge
+{
+    rust::String basecall_signal(rust::Slice<const int16_t> signal, int32_t threads);
 }

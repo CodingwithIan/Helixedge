@@ -325,7 +325,7 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
                       // Keep the original state logic to mock selection for demo
                       ref
                           .read(ingestionStateProvider.notifier)
-                          .selectPayload(manualFile ?? 'barcode01.fastq');
+                            .selectPayload(manualFile ?? 'data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5');
                       context.go('/clinical/progress');
                     }
                   : null,

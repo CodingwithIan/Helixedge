@@ -39,6 +39,7 @@ class _ClinicalProgressScreenState
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(pipelineProgressProvider);
+    final subStatus = ref.watch(pipelineSubStatusProvider);
     final isComplete = status == PipelineStatus.complete;
 
     ref.listen<PipelineStatus>(pipelineProgressProvider, (previous, next) {
@@ -103,6 +104,16 @@ class _ClinicalProgressScreenState
                     steps: [
                       Step(
                         title: const Text('1. Initializing System'),
+                        subtitle: currentStep == 0
+                            ? Text(
+                                subStatus,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontFamily: 'Inter',
+                                ),
+                              )
+                            : null,
                         content: const SizedBox.shrink(),
                         isActive: currentStep >= 0,
                         state: currentStep > 0
@@ -111,6 +122,16 @@ class _ClinicalProgressScreenState
                       ),
                       Step(
                         title: const Text('2. Basecalling Sequencing Signal'),
+                        subtitle: currentStep == 1
+                            ? Text(
+                                subStatus,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontFamily: 'Inter',
+                                ),
+                              )
+                            : null,
                         content: const SizedBox.shrink(),
                         isActive: currentStep >= 1,
                         state: currentStep > 1
@@ -119,6 +140,16 @@ class _ClinicalProgressScreenState
                       ),
                       Step(
                         title: const Text('3. Scanning Pathogen Signatures'),
+                        subtitle: currentStep == 2
+                            ? Text(
+                                subStatus,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontFamily: 'Inter',
+                                ),
+                              )
+                            : null,
                         content: const SizedBox.shrink(),
                         isActive: currentStep >= 2,
                         state: currentStep > 2
@@ -129,6 +160,16 @@ class _ClinicalProgressScreenState
                         title: const Text(
                           '4. Evaluating Antimicrobial Resistance',
                         ),
+                        subtitle: currentStep == 3
+                            ? Text(
+                                subStatus,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                  fontFamily: 'Inter',
+                                ),
+                              )
+                            : null,
                         content: const SizedBox.shrink(),
                         isActive: currentStep >= 3,
                         state: isComplete

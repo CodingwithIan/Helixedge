@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -48,42 +49,38 @@ class DatabaseService {
 
     // Fallback path in app dir
     final appDir = await getApplicationDocumentsDirectory();
+    await Directory(appDir.path).create(recursive: true);
     final String path = p.join(appDir.path, 'helixedge_state.db');
 
-    _db = await databaseFactory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        version: 1,
-        onCreate: (db, version) async {
-          await db.execute('''
-            CREATE TABLE IF NOT EXISTS pipeline_status (
-              id INTEGER PRIMARY KEY, 
-              status_message TEXT, 
-              is_complete INTEGER DEFAULT 0
-            )
-          ''');
-          await db.execute('''
-            CREATE TABLE IF NOT EXISTS clinical_results (
-              id INTEGER PRIMARY KEY, 
-              patient_id TEXT,
-              json_payload TEXT, 
-              pathogen_identified TEXT, 
-              amr_profiles TEXT, 
-              confidence_score REAL
-            )
-          ''');
-          await db.execute('''
-            CREATE TABLE IF NOT EXISTS telemetry (
-              id INTEGER PRIMARY KEY, 
-              cpu_temp REAL, 
-              mem_usage INTEGER, 
-              io_throughput REAL, 
-              is_throttling INTEGER
-            )
-          ''');
-        },
-      ),
-    );
+    _db = await databaseFactory.openDatabase(path);
+
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS pipeline_status (
+        id INTEGER PRIMARY KEY, 
+        status_message TEXT, 
+        is_complete INTEGER DEFAULT 0
+      )
+    ''');
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS clinical_results (
+        id INTEGER PRIMARY KEY, 
+        patient_id TEXT,
+        json_payload TEXT, 
+        pathogen_identified TEXT, 
+        amr_profiles TEXT, 
+        confidence_score REAL
+      )
+    ''');
+    await _db!.execute('''
+      CREATE TABLE IF NOT EXISTS telemetry (
+        id INTEGER PRIMARY KEY, 
+        cpu_temp REAL, 
+        mem_usage INTEGER, 
+        io_throughput REAL, 
+        is_throttling INTEGER
+      )
+    ''');
+
     return _db!;
   }
 
@@ -184,7 +181,7 @@ class DatabaseService {
           amrResistanceProfiles: [],
           confidenceScore: 0.0,
           isComplete: false,
-          statusMessage: 'Database connection error',
+          statusMessage: 'Database connection error: $e',
         );
       }
     }

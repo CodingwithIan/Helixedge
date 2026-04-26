@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 class EngineService {
   Process? _activeProcess;
   final List<String> _outputLog = [];
   bool get isRunning => _activeProcess != null;
 
-  // Expose the log stream to the UI
   Stream<String>? _outputStream;
   Stream<String> get outputStream {
     _outputStream ??= _outputController.stream;
@@ -23,9 +24,10 @@ class EngineService {
   Stream<Map<String, dynamic>> get clinicalResultStream =>
       _clinicalResultController.stream;
 
-  Future<void> runEngine(String payload) async {
-    // Determine path based on typical rust cargo build path or similar
-    // In production this might be relative to the app bundle
+  Future<void> runEngine(
+    String payload, {
+    String executionProfile = "triage",
+  }) async {
     if (isRunning) {
       _outputController.add(
         "[SYSTEM] Engine is already running. Ignoring duplicate request.",
@@ -36,6 +38,7 @@ class EngineService {
     _outputLog.clear();
     _outputController.add("[SYSTEM] Initializing HelixEdge Core Engine...");
     _outputController.add("[SYSTEM] Payload: $payload");
+    _outputController.add("[SYSTEM] Execution Profile: $executionProfile");
 
     try {
       final executablePath = Platform.isWindows
@@ -45,11 +48,14 @@ class EngineService {
       final workingDir = Platform.isWindows
           ? '../helixedge_core'
           : '../helixedge_core';
+          
+      final appDir = await getApplicationDocumentsDirectory();
+      final String dbPath = p.join(appDir.path, 'helixedge_state.db');
 
       _activeProcess = await Process.start(
         executablePath,
-        [payload],
-        runInShell: true, // fallback to shell execution if not in exact path
+        ['--file', payload, '--profile', executionProfile, '--db', dbPath],
+        runInShell: true,
         workingDirectory: workingDir,
       );
 
@@ -65,7 +71,6 @@ class EngineService {
                 final Map<String, dynamic> jsonRow = jsonDecode(data.trim());
                 _clinicalResultController.add(jsonRow);
               } catch (e) {
-                // Ignore parse errors on half-lines
               }
             }
           });
@@ -86,7 +91,6 @@ class EngineService {
       _outputLog.add("[SYSTEM ERROR] Failed to start engine: $e");
       _outputController.add("[SYSTEM ERROR] Failed to start engine: $e");
 
-      // Simulate fake engine run if the rust core isn't compiled or available
       for (int i = 0; i < 5; i++) {
         await Future.delayed(const Duration(seconds: 1));
         _outputController.add("[SIMULATOR] Processing block $i...");

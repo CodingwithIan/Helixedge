@@ -54,9 +54,12 @@ class PipelineNotifier extends Notifier<PipelineStatus> {
     state = PipelineStatus.readingSignal;
 
     final ingestionState = ref.read(ingestionStateProvider);
-    final payload = ingestionState.selectedPayload ?? "unknown.pod5";
+    final payload = ingestionState.selectedPayload ?? "data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5";
+    final profile = ingestionState.executionProfile == ExecutionProfile.triage
+        ? "triage"
+        : "lab";
 
-    await engine.runEngine(payload);
+    await engine.runEngine(payload, executionProfile: profile);
   }
 
   void reset() {
@@ -68,3 +71,8 @@ final pipelineProgressProvider =
     NotifierProvider<PipelineNotifier, PipelineStatus>(
       () => PipelineNotifier(),
     );
+
+final pipelineSubStatusProvider = Provider<String>((ref) {
+  final result = ref.watch(clinicalResultProvider).value;
+  return result?.statusMessage ?? "Initializing System...";
+});
