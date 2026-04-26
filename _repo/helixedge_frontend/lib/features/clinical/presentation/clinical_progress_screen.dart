@@ -8,10 +8,12 @@ class ClinicalProgressScreen extends ConsumerStatefulWidget {
   const ClinicalProgressScreen({super.key});
 
   @override
-  ConsumerState<ClinicalProgressScreen> createState() => _ClinicalProgressScreenState();
+  ConsumerState<ClinicalProgressScreen> createState() =>
+      _ClinicalProgressScreenState();
 }
 
-class _ClinicalProgressScreenState extends ConsumerState<ClinicalProgressScreen> {
+class _ClinicalProgressScreenState
+    extends ConsumerState<ClinicalProgressScreen> {
   @override
   void initState() {
     super.initState();
@@ -31,10 +33,14 @@ class _ClinicalProgressScreenState extends ConsumerState<ClinicalProgressScreen>
     });
 
     String statusText = 'Reading Signal (POD5)';
-    if (status == PipelineStatus.translatingDna) statusText = 'Translating DNA (GGML)';
-    else if (status == PipelineStatus.scanningPathogens) statusText = 'Scanning Pathogens';
-    else if (status == PipelineStatus.evaluatingResistance) statusText = 'Evaluating Resistance';
-    else if (status == PipelineStatus.complete) statusText = 'Complete';
+    if (status == PipelineStatus.translatingDna)
+      statusText = 'Translating DNA (GGML)';
+    else if (status == PipelineStatus.scanningPathogens)
+      statusText = 'Scanning Pathogens';
+    else if (status == PipelineStatus.evaluatingResistance)
+      statusText = 'Evaluating Resistance';
+    else if (status == PipelineStatus.complete)
+      statusText = 'Complete';
 
     return Scaffold(
       backgroundColor: HelixColors.backgroundLight,

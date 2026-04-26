@@ -22,6 +22,8 @@ class ClinicalResult {
   final List<String> amrResistanceProfiles;
   final double confidenceScore;
   final bool isComplete;
+  final String? statusMessage;
+  final String? jsonPayload;
 
   ClinicalResult({
     required this.patientId,
@@ -29,6 +31,8 @@ class ClinicalResult {
     required this.amrResistanceProfiles,
     required this.confidenceScore,
     this.isComplete = false,
+    this.statusMessage,
+    this.jsonPayload,
   });
 }
 
@@ -57,9 +61,33 @@ class MockIpcService {
       pathogenIdentified: 'Analyzing...',
       amrResistanceProfiles: [],
       confidenceScore: 0.0,
+      statusMessage: 'Reading /raw_signal/$patientId.pod5...',
     );
 
-    await Future.delayed(const Duration(seconds: 5));
+    await Future.delayed(const Duration(seconds: 2));
+
+    double dropRate =
+        12.4 + _random.nextDouble() * 5.0; // Simulate 12-17% drop rate
+    yield ClinicalResult(
+      patientId: patientId,
+      pathogenIdentified: 'Analyzing...',
+      amrResistanceProfiles: [],
+      confidenceScore: 0.0,
+      statusMessage:
+          'K-mer filtering drop rate: ${dropRate.toStringAsFixed(1)}%',
+    );
+
+    await Future.delayed(const Duration(seconds: 3));
+
+    final String mockJson =
+        '''
+{
+  "patient_read_id": "$patientId",
+  "pathogen_identified": "Mycobacterium tuberculosis",
+  "alignment_score": 0.98,
+  "amr_resistance_profile": ["Rifampicin Resistance Detected"]
+}
+''';
 
     yield ClinicalResult(
       patientId: patientId,
@@ -67,6 +95,8 @@ class MockIpcService {
       amrResistanceProfiles: ['Rifampicin Resistance Detected'],
       confidenceScore: 0.98,
       isComplete: true,
+      statusMessage: 'Pipeline complete',
+      jsonPayload: mockJson,
     );
   }
 }

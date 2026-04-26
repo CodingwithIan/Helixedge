@@ -5,7 +5,7 @@ class RunRecord {
   final String sampleId;
   final String pathogen;
   final String status; // Healthy, Pending, Critical
-  
+
   RunRecord({
     required this.date,
     required this.sampleId,
@@ -18,11 +18,28 @@ class HistoryNotifier extends Notifier<List<RunRecord>> {
   @override
   List<RunRecord> build() {
     return [
-      RunRecord(date: '2023-10-27 14:22:01', sampleId: '#GX-99210-B', pathogen: 'None Detected', status: 'Healthy'),
-      RunRecord(date: '2023-10-27 13:05:15', sampleId: '#GX-99209-A', pathogen: 'Scanning...', status: 'Pending'),
-      RunRecord(date: '2023-10-27 11:45:33', sampleId: '#GX-99208-F', pathogen: 'Mpox Virus (Wildtype)', status: 'Critical'),
+      RunRecord(
+        date: '2023-10-27 14:22:01',
+        sampleId: '#GX-99210-B',
+        pathogen: 'None Detected',
+        status: 'Healthy',
+      ),
+      RunRecord(
+        date: '2023-10-27 13:05:15',
+        sampleId: '#GX-99209-A',
+        pathogen: 'Scanning...',
+        status: 'Pending',
+      ),
+      RunRecord(
+        date: '2023-10-27 11:45:33',
+        sampleId: '#GX-99208-F',
+        pathogen: 'Mpox Virus (Wildtype)',
+        status: 'Critical',
+      ),
     ];
   }
 }
 
-final historyProvider = NotifierProvider<HistoryNotifier, List<RunRecord>>(() => HistoryNotifier());
+final historyProvider = NotifierProvider<HistoryNotifier, List<RunRecord>>(
+  () => HistoryNotifier(),
+);

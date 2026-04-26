@@ -4,7 +4,7 @@ import '../../../shared/app_theme.dart';
 
 class ErrorScreen extends StatelessWidget {
   final Exception? error;
-  
+
   const ErrorScreen({super.key, this.error});
 
   @override
@@ -14,7 +14,13 @@ class ErrorScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 1,
-        title: const Text('System Error', style: TextStyle(color: HelixColors.primary, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'System Error',
+          style: TextStyle(
+            color: HelixColors.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
       body: Center(
         child: Container(
@@ -25,10 +31,7 @@ class ErrorScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: HelixColors.slate300),
             boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 20,
-              )
+              BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20),
             ],
           ),
           child: Column(
@@ -50,8 +53,12 @@ class ErrorScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                error?.toString() ?? 'The requested path could not be resolved in the current HelixEdge cluster.',
-                style: const TextStyle(color: HelixColors.slate500, fontSize: 16),
+                error?.toString() ??
+                    'The requested path could not be resolved in the current HelixEdge cluster.',
+                style: const TextStyle(
+                  color: HelixColors.slate500,
+                  fontSize: 16,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 48),
@@ -63,7 +70,14 @@ class ErrorScreen extends StatelessWidget {
                     context.go('/');
                   },
                   icon: const Icon(Icons.home, color: Colors.white),
-                  label: const Text('Return to Core Dashboard', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  label: const Text(
+                    'Return to Core Dashboard',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: HelixColors.primary,
                   ),

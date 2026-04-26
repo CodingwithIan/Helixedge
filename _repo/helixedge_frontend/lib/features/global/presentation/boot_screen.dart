@@ -21,7 +21,7 @@ class HexagonLogoPainter extends CustomPainter {
     // Using a simpler direct hexagon for the given bounding box scale (24x24)
     final w = size.width;
     final h = size.height;
-    
+
     // Manual point mapping from SVG 24x24 coordinates to canvas scale
     double scaleX = w / 24.0;
     double scaleY = h / 24.0;
@@ -31,13 +31,23 @@ class HexagonLogoPainter extends CustomPainter {
     // arc a2 2 0 0 0 -1 -1.73 roughly:
     path.quadraticBezierTo(21 * scaleX, 5 * scaleY, 20 * scaleX, 4.27 * scaleY);
     path.lineTo(13 * scaleX, 0.27 * scaleY);
-    path.quadraticBezierTo(12 * scaleX, -0.3 * scaleY, 11 * scaleX, 0.27 * scaleY);
+    path.quadraticBezierTo(
+      12 * scaleX,
+      -0.3 * scaleY,
+      11 * scaleX,
+      0.27 * scaleY,
+    );
     path.lineTo(4 * scaleX, 4.27 * scaleY);
     path.quadraticBezierTo(3 * scaleX, 5 * scaleY, 3 * scaleX, 8 * scaleY);
     path.lineTo(3 * scaleX, 16 * scaleY);
     path.quadraticBezierTo(3 * scaleX, 19 * scaleY, 4 * scaleX, 19.73 * scaleY);
     path.lineTo(11 * scaleX, 23.73 * scaleY);
-    path.quadraticBezierTo(12 * scaleX, 24.3 * scaleY, 13 * scaleX, 23.73 * scaleY);
+    path.quadraticBezierTo(
+      12 * scaleX,
+      24.3 * scaleY,
+      13 * scaleX,
+      23.73 * scaleY,
+    );
     path.lineTo(20 * scaleX, 19.73 * scaleY);
     path.quadraticBezierTo(21 * scaleX, 19 * scaleY, 21 * scaleX, 16 * scaleY);
     path.close();
@@ -76,13 +86,14 @@ class _BootScreenState extends ConsumerState<BootScreen> {
           child: Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 672),
-            padding: const EdgeInsets.symmetric(vertical: 48.0, horizontal: 64.0),
+            padding: const EdgeInsets.symmetric(
+              vertical: 48.0,
+              horizontal: 64.0,
+            ),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16.0),
-              border: Border.all(
-                color: HelixColors.slate200,
-              ),
+              border: Border.all(color: HelixColors.slate200),
               boxShadow: [
                 BoxShadow(
                   color: HelixColors.deepSlate.withOpacity(0.05),
@@ -103,17 +114,18 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                     painter: HexagonLogoPainter(color: HelixColors.primary),
                   ),
                 ),
-                
+
                 // Status Indicator
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
                   margin: const EdgeInsets.only(bottom: 24.0),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(9999.0),
-                    border: Border.all(
-                      color: HelixColors.slate200,
-                    ),
+                    border: Border.all(color: HelixColors.slate200),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -122,16 +134,16 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: bootStep == BootStep.complete 
-                              ? HelixColors.emerald 
+                          color: bootStep == BootStep.complete
+                              ? HelixColors.emerald
                               : HelixColors.clinicalAmber,
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        bootStep == BootStep.complete 
-                            ? 'System Ready (Offline Mode)' 
+                        bootStep == BootStep.complete
+                            ? 'System Ready (Offline Mode)'
                             : 'Initializing System...',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: HelixColors.slate500,
@@ -141,7 +153,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                     ],
                   ),
                 ),
-                
+
                 Text(
                   'HelixEdge Initialization',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -150,9 +162,9 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                     letterSpacing: -0.5,
                   ),
                 ),
-                
+
                 const SizedBox(height: 32),
-                
+
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -167,7 +179,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                 ),
 
                 const SizedBox(height: 16),
-                
+
                 // Operating Modes
                 Row(
                   children: [
@@ -177,7 +189,8 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                         index: 0,
                         title: 'Mode A',
                         subtitle: 'Rapid Triage',
-                        description: 'Quick ingestion and critical anomaly detection.',
+                        description:
+                            'Quick ingestion and critical anomaly detection.',
                         isSelected: selectedMode == 0,
                       ),
                     ),
@@ -188,7 +201,8 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                         index: 1,
                         title: 'Mode B',
                         subtitle: 'Lab Analytics',
-                        description: 'Deep phylogenetic analysis and variant exploration.',
+                        description:
+                            'Deep phylogenetic analysis and variant exploration.',
                         isSelected: selectedMode == 1,
                       ),
                     ),
@@ -202,9 +216,11 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                   height: 48,
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: bootStep == BootStep.complete ? () {
-                      context.go('/clinical');
-                    } : null,
+                    onPressed: bootStep == BootStep.complete
+                        ? () {
+                            context.go('/clinical');
+                          }
+                        : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: HelixColors.primary,
                       foregroundColor: Colors.white,
@@ -248,7 +264,9 @@ class _BootScreenState extends ConsumerState<BootScreen> {
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: isSelected ? HelixColors.primary.withOpacity(0.05) : Colors.white,
+          color: isSelected
+              ? HelixColors.primary.withOpacity(0.05)
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? HelixColors.primary : HelixColors.slate200,
@@ -265,7 +283,9 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                   title,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? HelixColors.primary : HelixColors.slate500,
+                    color: isSelected
+                        ? HelixColors.primary
+                        : HelixColors.slate500,
                   ),
                 ),
                 Container(
@@ -274,7 +294,9 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isSelected ? HelixColors.primary : HelixColors.slate300,
+                      color: isSelected
+                          ? HelixColors.primary
+                          : HelixColors.slate300,
                       width: 2,
                     ),
                   ),

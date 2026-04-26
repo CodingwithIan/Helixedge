@@ -1,7 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
 
-enum PipelineStatus { readingSignal, translatingDna, scanningPathogens, evaluatingResistance, complete }
+enum PipelineStatus {
+  readingSignal,
+  translatingDna,
+  scanningPathogens,
+  evaluatingResistance,
+  complete,
+}
 
 class PipelineNotifier extends Notifier<PipelineStatus> {
   Timer? _timer;
@@ -16,9 +22,12 @@ class PipelineNotifier extends Notifier<PipelineStatus> {
     _timer?.cancel();
     int tick = 0;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (tick == 0) state = PipelineStatus.translatingDna;
-      else if (tick == 1) state = PipelineStatus.scanningPathogens;
-      else if (tick == 2) state = PipelineStatus.evaluatingResistance;
+      if (tick == 0)
+        state = PipelineStatus.translatingDna;
+      else if (tick == 1)
+        state = PipelineStatus.scanningPathogens;
+      else if (tick == 2)
+        state = PipelineStatus.evaluatingResistance;
       else if (tick == 3) {
         state = PipelineStatus.complete;
         timer.cancel();
@@ -33,4 +42,7 @@ class PipelineNotifier extends Notifier<PipelineStatus> {
   }
 }
 
-final pipelineProgressProvider = NotifierProvider<PipelineNotifier, PipelineStatus>(() => PipelineNotifier());
+final pipelineProgressProvider =
+    NotifierProvider<PipelineNotifier, PipelineStatus>(
+      () => PipelineNotifier(),
+    );

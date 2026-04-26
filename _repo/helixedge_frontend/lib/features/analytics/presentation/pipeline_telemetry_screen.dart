@@ -11,7 +11,10 @@ class PipelineTelemetryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(analyticsProgressProvider);
 
-    ref.listen<AnalyticsProgressState>(analyticsProgressProvider, (previous, next) {
+    ref.listen<AnalyticsProgressState>(analyticsProgressProvider, (
+      previous,
+      next,
+    ) {
       if (next.isComplete) {
         context.go('/analytics/results');
       }
@@ -25,7 +28,13 @@ class PipelineTelemetryScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 1,
-        title: const Text('Pipeline Telemetry', style: TextStyle(color: HelixColors.primary, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Pipeline Telemetry',
+          style: TextStyle(
+            color: HelixColors.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
       body: Padding(
         padding: const EdgeInsets.all(32.0),
@@ -50,14 +59,33 @@ class PipelineTelemetryScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Compute Capacity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          height: 120, width: 120,
-                          child: CircularProgressIndicator(value: cpuPercent, strokeWidth: 8, color: HelixColors.primary, backgroundColor: const Color(0xFFF1F5F9)),
+                        const Text(
+                          'Compute Capacity',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        Text('Signal Chunks: ${state.chunksProcessed} / 772557', style: const TextStyle(fontFamily: 'JetBrains Mono', color: Color(0xFF64748B))),
+                        SizedBox(
+                          height: 120,
+                          width: 120,
+                          child: CircularProgressIndicator(
+                            value: cpuPercent,
+                            strokeWidth: 8,
+                            color: HelixColors.primary,
+                            backgroundColor: const Color(0xFFF1F5F9),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Signal Chunks: ${state.chunksProcessed} / 772557',
+                          style: const TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -74,20 +102,45 @@ class PipelineTelemetryScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Memory Allocation (O(1))', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        const Text(
+                          'Memory Allocation (O(1))',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         SizedBox(
-                          height: 120, width: 120,
+                          height: 120,
+                          width: 120,
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              const CircularProgressIndicator(value: 0.56, strokeWidth: 8, color: Color(0xFF0D9488), backgroundColor: Color(0xFFF1F5F9)),
-                              Text('$memGb GB', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              const CircularProgressIndicator(
+                                value: 0.56,
+                                strokeWidth: 8,
+                                color: Color(0xFF0D9488),
+                                backgroundColor: Color(0xFFF1F5F9),
+                              ),
+                              Text(
+                                '$memGb GB',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Text('Basecalled Reads: ${state.basecalledReads}', style: const TextStyle(fontFamily: 'JetBrains Mono', color: Color(0xFF64748B))),
+                        Text(
+                          'Basecalled Reads: ${state.basecalledReads}',
+                          style: const TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -99,11 +152,21 @@ class PipelineTelemetryScreen extends ConsumerWidget {
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Live Terminal Stream', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                    const Text(
+                      'Live Terminal Stream',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     Expanded(
                       child: ListView.builder(
@@ -113,7 +176,11 @@ class PipelineTelemetryScreen extends ConsumerWidget {
                             padding: const EdgeInsets.symmetric(vertical: 4.0),
                             child: Text(
                               '> ${state.logs[index]}',
-                              style: const TextStyle(fontFamily: 'JetBrains Mono', color: Color(0xFF10B981), fontSize: 13),
+                              style: const TextStyle(
+                                fontFamily: 'JetBrains Mono',
+                                color: Color(0xFF10B981),
+                                fontSize: 13,
+                              ),
                             ),
                           );
                         },

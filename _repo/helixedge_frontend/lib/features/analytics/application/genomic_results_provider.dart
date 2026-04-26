@@ -35,9 +35,30 @@ class GenomicResultsState {
 final genomicResultsProvider = Provider<GenomicResultsState>((ref) {
   return GenomicResultsState(
     alignments: [
-      AlignmentResult(readId: 'READ-001A', coordinate: 'chr1:1200-1450', alignmentScore: 99.8, alignedQuery: 'ATCGGCTA...', alignedRef: 'ATCGGCTA...', amrProfile: 'CLEAR'),
-      AlignmentResult(readId: 'READ-002B', coordinate: 'chr3:5500-5800', alignmentScore: 98.4, alignedQuery: 'GGCTAGCT...', alignedRef: 'GGCTAGCT...', amrProfile: 'WARN'),
-      AlignmentResult(readId: 'READ-003C', coordinate: 'chrX:8800-9100', alignmentScore: 100.0, alignedQuery: 'CTAGCTAG...', alignedRef: 'CTAGCTAG...', amrProfile: 'CRITICAL (CTX-M-15)'),
+      AlignmentResult(
+        readId: 'READ-001A',
+        coordinate: 'chr1:1200-1450',
+        alignmentScore: 99.8,
+        alignedQuery: 'ATCGGCTA...',
+        alignedRef: 'ATCGGCTA...',
+        amrProfile: 'CLEAR',
+      ),
+      AlignmentResult(
+        readId: 'READ-002B',
+        coordinate: 'chr3:5500-5800',
+        alignmentScore: 98.4,
+        alignedQuery: 'GGCTAGCT...',
+        alignedRef: 'GGCTAGCT...',
+        amrProfile: 'WARN',
+      ),
+      AlignmentResult(
+        readId: 'READ-003C',
+        coordinate: 'chrX:8800-9100',
+        alignmentScore: 100.0,
+        alignedQuery: 'CTAGCTAG...',
+        alignedRef: 'CTAGCTAG...',
+        amrProfile: 'CRITICAL (CTX-M-15)',
+      ),
     ],
   );
 });

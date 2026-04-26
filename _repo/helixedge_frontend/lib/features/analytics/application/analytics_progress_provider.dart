@@ -49,7 +49,7 @@ class AnalyticsProgressNotifier extends Notifier<AnalyticsProgressState> {
   void _startSimulation() {
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       _tick++;
-      
+
       final newLog = '[GGML] Context OK | Tensor 4000 floats | Tick $_tick';
       final updatedLogs = List<String>.from(state.logs)..add(newLog);
       if (updatedLogs.length > 30) {
@@ -70,11 +70,16 @@ class AnalyticsProgressNotifier extends Notifier<AnalyticsProgressState> {
         logs: updatedLogs,
         chunksProcessed: newChunks,
         basecalledReads: newReads,
-        memoryUsageGb: 3.5 + (_tick % 2 == 0 ? 0.02 : -0.01), // Fluctuate slightly to prove O(1)
+        memoryUsageGb:
+            3.5 +
+            (_tick % 2 == 0 ? 0.02 : -0.01), // Fluctuate slightly to prove O(1)
         isComplete: done,
       );
     });
   }
 }
 
-final analyticsProgressProvider = NotifierProvider<AnalyticsProgressNotifier, AnalyticsProgressState>(AnalyticsProgressNotifier.new);
+final analyticsProgressProvider =
+    NotifierProvider<AnalyticsProgressNotifier, AnalyticsProgressState>(
+      AnalyticsProgressNotifier.new,
+    );

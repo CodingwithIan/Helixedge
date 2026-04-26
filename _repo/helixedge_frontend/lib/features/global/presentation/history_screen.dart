@@ -10,7 +10,7 @@ class HistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyProvider);
-    
+
     return Scaffold(
       backgroundColor: HelixColors.backgroundLight,
       appBar: AppBar(
@@ -21,11 +21,18 @@ class HistoryScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(32.0),
         child: ListView.separated(
           itemCount: history.length,
-          separatorBuilder: (context, index) => const Divider(color: HelixColors.slate300),
+          separatorBuilder: (context, index) =>
+              const Divider(color: HelixColors.slate300),
           itemBuilder: (context, index) {
             final record = history[index];
             return ListTile(
-              title: Text(record.sampleId, style: const TextStyle(fontFamily: 'JetBrains Mono', fontWeight: FontWeight.bold)),
+              title: Text(
+                record.sampleId,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               subtitle: Text('${record.date} • ${record.pathogen}'),
               trailing: Text(record.status),
               onTap: () => context.go('/clinical/directive'),
