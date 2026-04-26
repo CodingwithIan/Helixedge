@@ -36,7 +36,14 @@ fn main() {
 
     ffi::engine_ping();
 
-    let signal_path = "data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5";
+    let args: Vec<String> = std::env::args().collect();
+    let signal_path_str = if args.len() > 1 {
+        args[1].clone()
+    } else {
+        "data/raw_signal/FBA61650_90b40ed4_5cd9d70b_0.pod5".to_string()
+    };
+    let signal_path = signal_path_str.as_str();
+
     println!("Signal Source:       {}", signal_path);
     println!("Pathogen Signature:  {}", TARGET_KMER);
 

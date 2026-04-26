@@ -1,5 +1,7 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../shared/engine_service.dart';
+import '../../global/application/ingestion_state_provider.dart';
 
 enum PipelineStatus {
   readingSignal,
@@ -10,34 +12,40 @@ enum PipelineStatus {
 }
 
 class PipelineNotifier extends Notifier<PipelineStatus> {
-  Timer? _timer;
+  StreamSubscription? _logSub;
 
   @override
   PipelineStatus build() {
     return PipelineStatus.readingSignal;
   }
 
-  void startPipeline() {
+  void startPipeline() async {
+    final engine = ref.read(engineServiceProvider);
+    if (engine.isRunning) return;
+
     state = PipelineStatus.readingSignal;
-    _timer?.cancel();
-    int tick = 0;
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (tick == 0)
-        state = PipelineStatus.translatingDna;
-      else if (tick == 1)
-        state = PipelineStatus.scanningPathogens;
-      else if (tick == 2)
-        state = PipelineStatus.evaluatingResistance;
-      else if (tick == 3) {
+    final payload =
+        ref.read(ingestionStateProvider).selectedPayload ?? "unknown.pod5";
+
+    _logSub?.cancel();
+    _logSub = engine.outputStream.listen((log) {
+      if (log.contains("[SYSTEM_COMPLETE]")) {
         state = PipelineStatus.complete;
-        timer.cancel();
+      } else if (log.contains("[GGML] Loaded models")) {
+        state = PipelineStatus.translatingDna;
+      } else if (log.contains("[GGML] First decode") ||
+          log.contains("aligned_query")) {
+        state = PipelineStatus.scanningPathogens;
+      } else if (log.contains("Pipeline Telemetry")) {
+        state = PipelineStatus.evaluatingResistance;
       }
-      tick++;
     });
+
+    await engine.runEngine(payload);
   }
 
   void reset() {
-    _timer?.cancel();
+    _logSub?.cancel();
     state = PipelineStatus.readingSignal;
   }
 }

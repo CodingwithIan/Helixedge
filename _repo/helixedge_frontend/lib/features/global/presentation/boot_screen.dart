@@ -71,8 +71,10 @@ class BootScreen extends ConsumerStatefulWidget {
   ConsumerState<BootScreen> createState() => _BootScreenState();
 }
 
+enum AppMode { clinical, analytics }
+
 class _BootScreenState extends ConsumerState<BootScreen> {
-  int selectedMode = 0; // 0 for Mode A, 1 for Mode B
+  AppMode selectedMode = AppMode.clinical; // 0 for Mode A, 1 for Mode B
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +98,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
               border: Border.all(color: HelixColors.slate200),
               boxShadow: [
                 BoxShadow(
-                  color: HelixColors.deepSlate.withOpacity(0.05),
+                  color: HelixColors.deepSlate.withValues(alpha: 0.05),
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -186,24 +188,24 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                     Expanded(
                       child: _buildModeCard(
                         context,
-                        index: 0,
+                        mode: AppMode.clinical,
                         title: 'Mode A',
                         subtitle: 'Rapid Triage',
                         description:
                             'Quick ingestion and critical anomaly detection.',
-                        isSelected: selectedMode == 0,
+                        isSelected: selectedMode == AppMode.clinical,
                       ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
                       child: _buildModeCard(
                         context,
-                        index: 1,
+                        mode: AppMode.analytics,
                         title: 'Mode B',
                         subtitle: 'Lab Analytics',
                         description:
                             'Deep phylogenetic analysis and variant exploration.',
-                        isSelected: selectedMode == 1,
+                        isSelected: selectedMode == AppMode.analytics,
                       ),
                     ),
                   ],
@@ -218,7 +220,11 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                   child: ElevatedButton(
                     onPressed: bootStep == BootStep.complete
                         ? () {
-                            context.go('/clinical');
+                            if (selectedMode == AppMode.analytics) {
+                              context.go('/analytics/telemetry');
+                            } else {
+                              context.go('/clinical');
+                            }
                           }
                         : null,
                     style: ElevatedButton.styleFrom(
@@ -248,7 +254,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
 
   Widget _buildModeCard(
     BuildContext context, {
-    required int index,
+    required AppMode mode,
     required String title,
     required String subtitle,
     required String description,
@@ -257,7 +263,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
     return InkWell(
       onTap: () {
         setState(() {
-          selectedMode = index;
+          selectedMode = mode;
         });
       },
       borderRadius: BorderRadius.circular(12),
@@ -265,7 +271,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: isSelected
-              ? HelixColors.primary.withOpacity(0.05)
+              ? HelixColors.primary.withValues(alpha: 0.05)
               : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(

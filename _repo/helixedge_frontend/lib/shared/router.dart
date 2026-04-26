@@ -22,6 +22,9 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
 );
 
+final GlobalKey<NavigatorState> _analyticsNavigatorKey =
+    GlobalKey<NavigatorState>(debugLabel: 'analytics');
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -46,13 +49,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/clinical/directive',
         builder: (context, state) => const ClinicalDirectiveScreen(),
       ),
-      GoRoute(
-        path: '/analytics/telemetry',
-        builder: (context, state) => const PipelineTelemetryScreen(),
-      ),
-      GoRoute(
-        path: '/analytics/results',
-        builder: (context, state) => const GenomicTelemetryScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return Scaffold(body: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            navigatorKey: _analyticsNavigatorKey,
+            routes: [
+              GoRoute(
+                path: '/analytics/telemetry',
+                builder: (context, state) => const PipelineTelemetryScreen(),
+              ),
+              GoRoute(
+                path: '/analytics/results',
+                builder: (context, state) => const GenomicTelemetryScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/sync',

@@ -1,9 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../shared/app_theme.dart';
-import '../../../shared/mock_ipc_service.dart';
+import '../../../shared/ipc_service.dart';
 import '../application/ingestion_state_provider.dart';
+
+class HardwareConnectionNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void toggle(bool status) => state = status;
+}
+
+final hardwareConnectionProvider =
+    NotifierProvider<HardwareConnectionNotifier, bool>(
+      () => HardwareConnectionNotifier(),
+    );
+
+class ManualFileNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void setFile(String? name) => state = name;
+}
+
+final manualFileProvider = NotifierProvider<ManualFileNotifier, String?>(
+  () => ManualFileNotifier(),
+);
 
 class IngestionScreen extends ConsumerStatefulWidget {
   const IngestionScreen({super.key});
@@ -172,6 +194,9 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
   }
 
   Widget _buildFormContent(BuildContext context) {
+    final isConnected = ref.watch(hardwareConnectionProvider);
+    final manualFile = ref.watch(manualFileProvider);
+
     return Container(
       constraints: const BoxConstraints(maxWidth: 512),
       child: Column(
@@ -196,6 +221,87 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
 
           const SizedBox(height: 48),
 
+          // Hardware Connection Status
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isConnected
+                  ? HelixColors.emerald.withValues(alpha: 0.1)
+                  : HelixColors.clinicalAmber.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isConnected
+                    ? HelixColors.emerald
+                    : HelixColors.clinicalAmber,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isConnected
+                      ? Icons.check_circle
+                      : Icons.warning_amber_rounded,
+                  color: isConnected
+                      ? HelixColors.emerald
+                      : HelixColors.clinicalAmber,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isConnected
+                            ? 'Hardware Ready: MinION connected'
+                            : 'Hardware Not Detected',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: isConnected
+                              ? HelixColors.emerald
+                              : HelixColors.clinicalAmber,
+                        ),
+                      ),
+                      if (!isConnected && manualFile != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4.0),
+                          child: Text(
+                            'Manual Override: $manualFile',
+                            style: const TextStyle(
+                              fontFamily: 'JetBrains Mono',
+                              fontSize: 12,
+                              color: HelixColors.slate500,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!isConnected)
+                  OutlinedButton(
+                    onPressed: () async {
+                      final result = await FilePicker.pickFiles(
+                        type: FileType.custom,
+                        allowedExtensions: ['pod5', 'fastq'],
+                      );
+
+                      if (result != null && result.files.single.path != null) {
+                        ref
+                            .read(manualFileProvider.notifier)
+                            .setFile(result.files.single.path!);
+                      }
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HelixColors.clinicalAmber,
+                      side: const BorderSide(color: HelixColors.clinicalAmber),
+                    ),
+                    child: const Text('Manual File Override'),
+                  ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
           // Form Elements
           _buildPatientIdField(context),
           const SizedBox(height: 32),
@@ -209,13 +315,15 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
-              onPressed: () {
-                // Keep the original state logic to mock selection for demo
-                ref
-                    .read(ingestionStateProvider.notifier)
-                    .selectPayload('barcode01.fastq');
-                context.go('/clinical/progress');
-              },
+              onPressed: (isConnected || manualFile != null)
+                  ? () {
+                      // Keep the original state logic to mock selection for demo
+                      ref
+                          .read(ingestionStateProvider.notifier)
+                          .selectPayload(manualFile ?? 'barcode01.fastq');
+                      context.go('/clinical/progress');
+                    }
+                  : null,
               icon: const Icon(Icons.bolt, size: 20),
               label: const Text('INITIALIZE SEQUENCE'),
               style: ElevatedButton.styleFrom(
