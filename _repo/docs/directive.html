@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clinical Directives - HelixEdge</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&amp;family=Outfit:wght@100..900&amp;family=JetBrains+Mono:wght@100..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0ea498",
+            "background-light": "#f8fafc",
+            "background-dark": "#102220",
+            "surface": "#ffffff",
+            "text": "#1e293b",
+            "muted": "#cbd5e1",
+            "error": "#ef4444",
+            "warning": "#f59e0b",
+            "success": "#10b981",
+          },
+          fontFamily: {
+            "display": ["Plus Jakarta Sans", "sans-serif"],
+            "headings": ["Outfit", "sans-serif"],
+            "body": ["Plus Jakarta Sans", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"],
+          },
+          borderRadius: {
+            "DEFAULT": "0.5rem",
+            "md": "6px",
+            "lg": "12px",
+            "xl": "1.5rem",
+            "full": "9999px"
+          },
+          boxShadow: {
+            'float': '0 4px 24px -4px rgba(30, 41, 59, 0.05)',
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    
+    .font-headings {
+      font-family: "Outfit", sans-serif;
+    }
+    
+    .font-mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Masonry grid workaround for Tailwind */
+    .masonry {
+      column-count: 1;
+      column-gap: 1.5rem;
+    }
+    @media (min-width: 768px) { .masonry { column-count: 2; } }
+    @media (min-width: 1024px) { .masonry { column-count: 3; } }
+    
+    .masonry-item {
+      break-inside: avoid;
+      margin-bottom: 1.5rem;
+    }
+  </style>
+</head>
+<body class="bg-background-light min-h-screen text-text overflow-x-hidden selection:bg-primary/20 selection:text-primary">
+<div class="relative flex h-auto min-h-screen w-full flex-col group/design-root" style="--checkbox-tick-svg: url('data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27white%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e');">
+<div class="layout-container flex h-full grow flex-col">
+<div class="px-8 lg:px-20 flex flex-1 justify-center py-5">
+<div class="layout-content-container flex flex-col max-w-[1200px] flex-1">
+<!-- Shared Top Navigation (Included as per Relevance Test - this is a destination screen) -->
+<header class="flex items-center justify-between whitespace-nowrap border-b border-solid border-muted/30 pb-4 mb-8">
+<div class="flex items-center gap-4 text-text">
+<div class="size-6 text-primary">
+<svg class="w-full h-full" fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+<h2 class="text-text text-xl font-headings font-bold leading-tight tracking-tight">HelixEdge</h2>
+</div>
+<div class="flex flex-1 justify-end gap-8">
+<div class="hidden md:flex items-center gap-8">
+<a class="text-text/70 hover:text-text transition-colors text-sm font-medium leading-normal" href="#">Ingestion</a>
+<a class="text-text/70 hover:text-text transition-colors text-sm font-medium leading-normal" href="#">History</a>
+<a class="text-text/70 hover:text-text transition-colors text-sm font-medium leading-normal" href="#">Progress</a>
+<a class="text-primary font-bold text-sm leading-normal border-b-2 border-primary pb-1" href="#">Directive</a>
+<a class="text-text/70 hover:text-text transition-colors text-sm font-medium leading-normal" href="#">Telemetry</a>
+<a class="text-text/70 hover:text-text transition-colors text-sm font-medium leading-normal" href="#">Dashboard</a>
+</div>
+<button class="flex items-center justify-center rounded-md h-9 px-4 bg-primary hover:bg-primary/90 text-white text-sm font-headings font-medium transition-colors shadow-sm">
+<span>Lab Analytics (Mode B)</span>
+</button>
+</div>
+</header>
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+<div>
+<h1 class="text-text font-headings text-3xl font-semibold leading-tight">Clinical Directives</h1>
+<p class="text-text/60 mt-1 text-sm">AI-generated actionable clinical interventions and alerts based on recent triage data.</p>
+</div>
+<button class="flex cursor-pointer items-center justify-center gap-2 rounded-md h-10 px-5 bg-primary text-white text-sm font-headings font-medium hover:bg-primary/90 transition-colors shadow-sm focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background-light">
+<span class="material-symbols-outlined text-[20px]" data-icon="print">print</span>
+<span>Print / Export</span>
+</button>
+</div>
+<!-- Masonry Grid -->
+<div class="masonry w-full">
+<!-- Critical Alert Card 1 -->
+<div class="masonry-item bg-surface rounded-lg shadow-float border border-muted/40 overflow-hidden relative border-t-4 border-t-error">
+<div class="p-6">
+<div class="flex items-start justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-error" data-icon="warning" style="font-variation-settings: 'FILL' 1;">warning</span>
+<h3 class="font-headings font-semibold text-lg text-text">Novel Variant Detected: B.1.1.529</h3>
+</div>
+<span class="bg-error/10 text-error text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Critical</span>
+</div>
+<p class="text-text/70 text-sm mb-5 leading-relaxed">
+                  Genomic sequence match indicates high probability of accelerated transmission. Immediate containment protocols recommended.
+                </p>
+<div class="bg-background-light p-4 rounded-md border border-muted/30 mb-5">
+<p class="text-xs text-text/50 uppercase font-semibold mb-2 tracking-wide">Sequence Match Confidence</p>
+<div class="flex items-end gap-2">
+<span class="font-mono text-2xl font-medium text-text">98.7%</span>
+<span class="text-sm text-error font-medium mb-1 flex items-center"><span class="material-symbols-outlined text-[16px]" data-icon="trending_up">trending_up</span> High Risk</span>
+</div>
+</div>
+<div class="space-y-1">
+<p class="text-xs text-text/50 uppercase font-semibold mb-3 tracking-wide">Required Interventions</p>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Initiate quarantine protocols for patient block 4A</span>
+</label>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Alert regional health authority immediately</span>
+</label>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Transfer sample to Mode B Deep Analytics</span>
+</label>
+</div>
+</div>
+</div>
+<!-- Warning Card -->
+<div class="masonry-item bg-surface rounded-lg shadow-float border border-muted/40 overflow-hidden relative border-t-4 border-t-warning">
+<div class="p-6">
+<div class="flex items-start justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-warning" data-icon="science">science</span>
+<h3 class="font-headings font-semibold text-lg text-text">Anomalous Data in Batch #4092</h3>
+</div>
+<span class="bg-warning/10 text-warning text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Review</span>
+</div>
+<p class="text-text/70 text-sm mb-5 leading-relaxed">
+                  Mode A triage flagged ambiguous reading segments in recent respiratory swabs. Deeper analysis required to rule out contamination.
+                </p>
+<div class="space-y-1">
+<p class="text-xs text-text/50 uppercase font-semibold mb-3 tracking-wide">Suggested Actions</p>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Recalibrate sequencer optics</span>
+</label>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Re-run batch #4092 in Mode B</span>
+</label>
+</div>
+</div>
+</div>
+<!-- Standard Info Card -->
+<div class="masonry-item bg-surface rounded-lg shadow-float border border-muted/40 overflow-hidden relative">
+<div class="p-6">
+<div class="flex items-start justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="done_all">done_all</span>
+<h3 class="font-headings font-semibold text-lg text-text">Routine Screen Clear</h3>
+</div>
+<span class="bg-success/10 text-success text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Nominal</span>
+</div>
+<p class="text-text/70 text-sm mb-4 leading-relaxed">
+                  Batch #4091 environmental samples returned negative for targeted pathogen markers. Standard monitoring can continue.
+                </p>
+<div class="bg-success/5 p-3 rounded-md border border-success/20 flex items-center gap-3">
+<span class="material-symbols-outlined text-success text-[20px]" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-sm font-medium text-success">No immediate action required.</span>
+</div>
+</div>
+</div>
+<!-- Standard Info Card -->
+<div class="masonry-item bg-surface rounded-lg shadow-float border border-muted/40 overflow-hidden relative border-t-4 border-t-primary">
+<div class="p-6">
+<div class="flex items-start justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" data-icon="update">update</span>
+<h3 class="font-headings font-semibold text-lg text-text">Database Sync Due</h3>
+</div>
+<span class="bg-primary/10 text-primary text-xs font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">System</span>
+</div>
+<p class="text-text/70 text-sm mb-5 leading-relaxed">
+                  Local offline database is 72 hours out of sync with global pathogen reference library. Connect to secure network when possible.
+                </p>
+<div class="space-y-1">
+<p class="text-xs text-text/50 uppercase font-semibold mb-3 tracking-wide">Task Checklist</p>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Establish encrypted uplink</span>
+</label>
+<label class="flex items-start gap-x-3 py-2 cursor-pointer group">
+<input class="mt-0.5 h-4 w-4 rounded-[4px] border-muted border bg-surface text-primary checked:bg-primary checked:border-primary checked:bg-[image:var(--checkbox-tick-svg)] focus:ring-2 focus:ring-primary focus:ring-offset-1 focus:ring-offset-surface transition-colors" type="checkbox"/>
+<span class="text-text text-sm font-medium leading-tight group-hover:text-primary transition-colors">Download library delta package v4.2</span>
+</label>
+</div>
+</div>
+</div>
+</div>
+<!-- Empty State (Hidden by default, shown here for structure reference, would normally be toggled via JS) -->
+<!-- 
+          <div class="flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-16 h-16 bg-surface rounded-full shadow-sm border border-muted/30 flex items-center justify-center mb-4">
+              <span class="material-symbols-outlined text-muted text-[32px]" data-icon="task_alt">task_alt</span>
+            </div>
+            <h3 class="text-xl font-headings font-medium text-text mb-2">No critical directives generated</h3>
+            <p class="text-text/60 max-w-md text-sm">System telemetry is nominal. Processed batches have not triggered any AI triage alerts.</p>
+          </div>
+          -->
+</div>
+</div>
+</div>
+</div>
+</body></html>

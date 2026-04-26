@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pipeline Telemetry - HelixEdge</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&amp;family=Outfit:wght@500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#00685f",
+            "outline": "#6d7a77",
+            "text-primary": "#1E293B",
+            "on-tertiary-fixed": "#370e00",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#4edea3",
+            "surface-dim": "#d6dbd9",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed-variant": "#773215",
+            "on-background": "#171d1c",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#6ffbbe",
+            "on-primary-fixed": "#00201d",
+            "on-primary-container": "#f4fffc",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f5faf8",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-primary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "on-surface-variant": "#3d4947",
+            "tertiary-fixed": "#ffdbce",
+            "surface": "#FFFFFF",
+            "surface-variant": "#dee4e1",
+            "warning": "#F59E0B",
+            "border-muted": "#CBD5E1",
+            "surface-container-highest": "#dee4e1",
+            "surface-container-low": "#f0f5f2",
+            "inverse-primary": "#6bd8cb",
+            "background": "#F8FAFC",
+            "inverse-on-surface": "#edf2f0",
+            "secondary-container": "#6cf8bb",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#fffbff",
+            "on-primary-fixed-variant": "#005049",
+            "surface-container": "#eaefed",
+            "tertiary": "#924628",
+            "tertiary-container": "#b05e3d",
+            "error": "#EF4444",
+            "surface-tint": "#006a61",
+            "primary-fixed": "#89f5e7",
+            "terminal-bg": "#1E293B",
+            "on-secondary-container": "#00714d",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#171d1c",
+            "success": "#10B981",
+            "secondary": "#006c49",
+            "inverse-surface": "#2c3130",
+            "tertiary-fixed-dim": "#ffb59a",
+            "on-secondary-fixed": "#002113",
+            "on-secondary-fixed-variant": "#005236",
+            "surface-container-high": "#e4e9e7",
+            "primary-container": "#008378"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "card-padding": "2rem",
+            "dashboard-pane-left": "320px",
+            "section-gap": "2rem",
+            "element-gap": "1rem",
+            "sidebar-width": "240px",
+            "header-height": "64px"
+          },
+          "fontFamily": {
+            "body-base": ["Plus Jakarta Sans"],
+            "heading-lg": ["Outfit"],
+            "label-caps": ["Plus Jakarta Sans"],
+            "heading-xl": ["Outfit"],
+            "button-text": ["Outfit"],
+            "data-mono": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "body-base": ["15px", {"lineHeight": "1.6", "fontWeight": "400"}],
+            "heading-lg": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+            "label-caps": ["13px", {"lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "500"}],
+            "heading-xl": ["32px", {"lineHeight": "1.2", "fontWeight": "600"}],
+            "button-text": ["14px", {"lineHeight": "1", "fontWeight": "500"}],
+            "data-mono": ["14px", {"lineHeight": "1.5", "fontWeight": "400"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .clinical-shadow {
+      box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.05);
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .ticker-tape {
+      animation: ticker 30s linear infinite;
+    }
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body class="bg-background font-body-base text-text-primary min-h-screen">
+<!-- TopNavBar Shell -->
+<header class="fixed top-0 w-full z-50 bg-slate-50/80 backdrop-blur-md border-b border-slate-200 shadow-sm">
+<div class="flex justify-between items-center h-16 px-8 max-w-[1920px] mx-auto">
+<div class="flex items-center gap-8">
+<span class="text-xl font-bold tracking-tighter text-teal-700">HelixEdge</span>
+<nav class="hidden md:flex gap-6">
+<a class="text-slate-500 hover:text-teal-500 font-body-base transition-colors duration-200" href="#">Dashboard</a>
+<a class="text-slate-500 hover:text-teal-500 font-body-base transition-colors duration-200" href="#">Genomics</a>
+<a class="text-slate-500 hover:text-teal-500 font-body-base transition-colors duration-200" href="#">History</a>
+<a class="text-teal-600 border-b-2 border-teal-600 pb-1 font-body-base transition-colors duration-200" href="#">Telemetry</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg">
+<span class="material-symbols-outlined text-slate-400 text-sm">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48" placeholder="Search system logs..." type="text"/>
+</div>
+<button class="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-all active:scale-95 duration-150">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-all active:scale-95 duration-150">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-slate-200 overflow-hidden border border-slate-300">
+<img class="w-full h-full object-cover" data-alt="Portrait of a medical professional clinician wearing a white coat and stethoscope in a clinical setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAF4t1z1vkacff0kZROlYlRnCXCMRDNq_0FcY4r5vlIkymQ8eidw0bv2q2isfFSWbBElbc-Zq-_yv5LXuBrRX0IUG0hIBP7GxeNu4KJmkY8fYV4XscT40YKj85j7sqDEBgpaKb9piRDQqNWEwm6_B2gb9ObCf0C-nzS6luJHKlXD--9ej99kgTENpGtrpNG8gCFS3JpAY-fws_Xa33JGmgAAxHUQL_CotC9Uss1S7AB4W4Rm8OrhlNS16QEEmCQbf8Bd95UbgYk_lCM"/>
+</div>
+</div>
+</div>
+</header>
+<!-- SideNavBar Shell -->
+<aside class="h-screen w-64 fixed left-0 top-0 border-r border-slate-200 bg-white pt-20 pb-8 px-4 flex flex-col gap-2">
+<div class="mb-6 px-2">
+<div class="flex items-center gap-3 mb-1">
+<div class="w-2 h-2 rounded-full bg-success"></div>
+<span class="font-heading-lg text-sm text-text-primary">Clinical Horizon</span>
+</div>
+<p class="text-slate-500 text-xs font-medium">Active Surveillance</p>
+</div>
+<nav class="flex flex-col gap-1">
+<div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:pl-4 transition-all duration-200 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="font-body-base text-sm font-medium">Batches</span>
+</div>
+<div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:pl-4 transition-all duration-200 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" data-icon="biotech">biotech</span>
+<span class="font-body-base text-sm font-medium">Anomalies</span>
+</div>
+<div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg bg-teal-50 text-teal-700 border-r-4 border-teal-600 pl-4 transition-all duration-200 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" data-icon="dns">dns</span>
+<span class="font-body-base text-sm font-medium">Hardware</span>
+</div>
+<div class="group flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:pl-4 transition-all duration-200 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+<span class="font-body-base text-sm font-medium">Logs</span>
+</div>
+</nav>
+<div class="mt-auto px-2">
+<button class="w-full bg-primary text-on-primary py-3 rounded-xl font-button-text flex items-center justify-center gap-2 shadow-lg shadow-primary/20 hover:bg-primary-container transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm">add</span>
+        New Analysis
+      </button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-64 pt-24 px-8 pb-12 max-w-[1600px]">
+<!-- Header Section -->
+<div class="mb-10 flex justify-between items-end">
+<div>
+<h1 class="font-heading-xl text-primary mb-2">Pipeline Telemetry</h1>
+<p class="text-slate-500 font-body-base">Real-time surveillance of genomic processing hardware cluster.</p>
+</div>
+<div class="flex gap-3">
+<div class="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg clinical-shadow">
+<span class="w-2 h-2 rounded-full bg-success"></span>
+<span class="text-xs font-label-caps text-slate-600">CLUSTER-04 STATUS: NOMINAL</span>
+</div>
+<div class="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg clinical-shadow">
+<span class="material-symbols-outlined text-slate-400 text-sm">schedule</span>
+<span class="text-xs font-label-caps text-slate-600">UPTIME: 42D 11H 04M</span>
+</div>
+</div>
+</div>
+<!-- 2x2 Grid of Metric Cards -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+<!-- CPU Gauge Card -->
+<div class="bg-white rounded-xl p-card-padding border border-slate-300 clinical-shadow relative overflow-hidden">
+<div class="flex justify-between items-start mb-8">
+<div>
+<h3 class="font-heading-lg text-text-primary">Compute Capacity</h3>
+<p class="text-slate-500 text-sm font-body-base">Multi-core processor utilization across pipeline nodes.</p>
+</div>
+<span class="material-symbols-outlined text-slate-400">memory</span>
+</div>
+<div class="flex items-center justify-around">
+<!-- SVG Circular Progress Bar -->
+<div class="relative w-[120px] h-[120px]">
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-slate-100" cx="60" cy="60" fill="transparent" r="54" stroke="currentColor" stroke-width="8"></circle>
+<circle class="text-primary" cx="60" cy="60" fill="transparent" r="54" stroke="currentColor" stroke-dasharray="339.29" stroke-dashoffset="101.78" stroke-width="8"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-heading-lg text-primary">70%</span>
+<span class="text-[10px] font-label-caps text-slate-400">CPU LOAD</span>
+</div>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-4">
+<div class="w-2 h-8 rounded-full bg-primary/20 overflow-hidden">
+<div class="w-full h-3/4 bg-primary rounded-full"></div>
+</div>
+<div>
+<p class="text-xs font-label-caps text-slate-500">THREAD POOL</p>
+<p class="font-data-mono text-sm">128/180 Active</p>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="w-2 h-8 rounded-full bg-slate-100 overflow-hidden">
+<div class="w-full h-1/4 bg-warning rounded-full"></div>
+</div>
+<div>
+<p class="text-xs font-label-caps text-slate-500">I/O WAIT</p>
+<p class="font-data-mono text-sm">1.2ms Avg</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Memory Gauge Card -->
+<div class="bg-white rounded-xl p-card-padding border border-slate-300 clinical-shadow relative overflow-hidden">
+<div class="flex justify-between items-start mb-8">
+<div>
+<h3 class="font-heading-lg text-text-primary">Memory Allocation</h3>
+<p class="text-slate-500 text-sm font-body-base">Volatile storage distribution for large-scale genomic datasets.</p>
+</div>
+<span class="material-symbols-outlined text-slate-400">storage</span>
+</div>
+<div class="flex items-center justify-around">
+<div class="relative w-[120px] h-[120px]">
+<svg class="w-full h-full transform -rotate-90">
+<circle class="text-slate-100" cx="60" cy="60" fill="transparent" r="54" stroke="currentColor" stroke-width="8"></circle>
+<circle class="text-secondary" cx="60" cy="60" fill="transparent" r="54" stroke="currentColor" stroke-dasharray="339.29" stroke-dashoffset="150" stroke-width="8"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-heading-lg text-secondary">56%</span>
+<span class="text-[10px] font-label-caps text-slate-400">RAM USED</span>
+</div>
+</div>
+<div class="space-y-4">
+<div class="grid grid-cols-2 gap-x-8 gap-y-2">
+<div>
+<p class="text-[10px] font-label-caps text-slate-400">TOTAL</p>
+<p class="font-data-mono text-sm">1.2 TB</p>
+</div>
+<div>
+<p class="text-[10px] font-label-caps text-slate-400">BUFFER</p>
+<p class="font-data-mono text-sm text-secondary">142 GB</p>
+</div>
+<div>
+<p class="text-[10px] font-label-caps text-slate-400">CACHED</p>
+<p class="font-data-mono text-sm">288 GB</p>
+</div>
+<div>
+<p class="text-[10px] font-label-caps text-slate-400">FREE</p>
+<p class="font-data-mono text-sm">524 GB</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Throughput Graph Card -->
+<div class="bg-white rounded-xl p-card-padding border border-slate-300 clinical-shadow xl:col-span-2 relative overflow-hidden">
+<div class="flex justify-between items-center mb-6">
+<div>
+<h3 class="font-heading-lg text-text-primary">Pipeline Throughput</h3>
+<p class="text-slate-500 text-sm font-body-base">Data processing rate (GB/s) over the last 60 minutes.</p>
+</div>
+<div class="flex items-center gap-2 text-xs font-label-caps bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+            LIVE FLOW
+          </div>
+</div>
+<!-- Throughput Line Chart SVG -->
+<div class="relative h-[240px] w-full">
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 1000 240">
+<defs>
+<lineargradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#00685f" stop-opacity="0.15"></stop>
+<stop offset="100%" stop-color="#00685f" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<!-- Grid Lines -->
+<line stroke="#CBD5E1" stroke-dasharray="4" stroke-width="1" x1="0" x2="1000" y1="60" y2="60"></line>
+<line stroke="#CBD5E1" stroke-dasharray="4" stroke-width="1" x1="0" x2="1000" y1="120" y2="120"></line>
+<line stroke="#CBD5E1" stroke-dasharray="4" stroke-width="1" x1="0" x2="1000" y1="180" y2="180"></line>
+<!-- Area Fill -->
+<path d="M0,240 L0,180 C100,160 150,220 250,140 C350,60 450,100 550,40 C650,-20 750,80 850,100 C950,120 1000,100 1000,100 L1000,240 Z" fill="url(#chartGradient)"></path>
+<!-- Line -->
+<path d="M0,180 C100,160 150,220 250,140 C350,60 450,100 550,40 C650,-20 750,80 850,100 C950,120 1000,100 1000,100" fill="none" stroke="#00685f" stroke-linecap="round" stroke-width="3"></path>
+<!-- Data Point Pulse -->
+<circle cx="1000" cy="100" fill="#00685f" r="4"></circle>
+<circle cx="1000" cy="100" fill="#00685f" fill-opacity="0.2" r="8">
+<animate attributename="r" dur="2s" repeatcount="indefinite" values="6;12;6"></animate>
+</circle>
+</svg>
+<!-- Chart Labels -->
+<div class="absolute left-0 top-0 h-full flex flex-col justify-between text-[10px] font-label-caps text-slate-400 pointer-events-none">
+<span>2.5 GB/s</span>
+<span>1.8 GB/s</span>
+<span>1.2 GB/s</span>
+<span>0.6 GB/s</span>
+<span>0.0 GB/s</span>
+</div>
+</div>
+</div>
+<!-- Disk IO Ticker Tape Section -->
+<div class="xl:col-span-2 bg-terminal-bg rounded-xl p-6 border border-slate-700 overflow-hidden relative">
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-teal-400 text-sm">terminal</span>
+<h4 class="text-white text-sm font-label-caps tracking-widest">REAL-TIME DISK I/O EVENT BUS</h4>
+</div>
+<span class="text-teal-400 font-data-mono text-xs">STREAMING_ACTIVE</span>
+</div>
+<div class="flex overflow-hidden relative w-full border-t border-slate-700 pt-4">
+<div class="flex whitespace-nowrap gap-12 ticker-tape">
+<div class="flex items-center gap-4">
+<span class="font-data-mono text-slate-400 text-xs">[09:44:21]</span>
+<span class="font-data-mono text-teal-300 text-sm">WRITE: /mnt/genomics/seq_984.fa [842 MB/s]</span>
+<span class="text-slate-500">|</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-data-mono text-slate-400 text-xs">[09:44:22]</span>
+<span class="font-data-mono text-teal-300 text-sm">READ: /db/reference/v38.ref [1.2 GB/s]</span>
+<span class="text-slate-500">|</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-data-mono text-slate-400 text-xs">[09:44:23]</span>
+<span class="font-data-mono text-teal-300 text-sm">COMMIT: batch_44_clinical_results [OK]</span>
+<span class="text-slate-500">|</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-data-mono text-slate-400 text-xs">[09:44:24]</span>
+<span class="font-data-mono text-teal-300 text-sm">SYNC: node_02 replication [COMPLETE]</span>
+<span class="text-slate-500">|</span>
+</div>
+<!-- Duplicate for infinite effect -->
+<div class="flex items-center gap-4">
+<span class="font-data-mono text-slate-400 text-xs">[09:44:21]</span>
+<span class="font-data-mono text-teal-300 text-sm">WRITE: /mnt/genomics/seq_984.fa [842 MB/s]</span>
+<span class="text-slate-500">|</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-data-mono text-slate-400 text-xs">[09:44:22]</span>
+<span class="font-data-mono text-teal-300 text-sm">READ: /db/reference/v38.ref [1.2 GB/s]</span>
+<span class="text-slate-500">|</span>
+</div>
+</div>
+<!-- Gradient Fades for Ticker -->
+<div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-terminal-bg to-transparent pointer-events-none"></div>
+<div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-terminal-bg to-transparent pointer-events-none"></div>
+</div>
+</div>
+</div>
+<!-- Alert Section -->
+<div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-white p-6 rounded-xl border border-slate-300 clinical-shadow border-t-4 border-t-error">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-error" data-weight="fill">warning</span>
+<h5 class="font-heading-lg text-sm">Active Warning</h5>
+</div>
+<p class="text-xs font-body-base text-slate-500">Node Cluster 04B reporting elevated thermals (78°C). Fan speed increased to 100%.</p>
+<button class="mt-4 text-[11px] font-label-caps text-primary hover:underline">RUN DIAGNOSTICS</button>
+</div>
+<div class="bg-white p-6 rounded-xl border border-slate-300 clinical-shadow">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-success" data-weight="fill">check_circle</span>
+<h5 class="font-heading-lg text-sm">Integrity Check</h5>
+</div>
+<p class="text-xs font-body-base text-slate-500">Full volume verification completed. 0 file corruption events detected in last 24h.</p>
+<button class="mt-4 text-[11px] font-label-caps text-slate-400 cursor-not-allowed">VIEW REPORT</button>
+</div>
+<div class="bg-white p-6 rounded-xl border border-slate-300 clinical-shadow">
+<div class="flex items-center gap-3 mb-2">
+<span class="material-symbols-outlined text-warning" data-weight="fill">info</span>
+<h5 class="font-heading-lg text-sm">System Update</h5>
+</div>
+<p class="text-xs font-body-base text-slate-500">Firmware update v4.2.1 available for high-speed sequencers. Schedule maintenance window.</p>
+<button class="mt-4 text-[11px] font-label-caps text-primary hover:underline">SCHEDULE NOW</button>
+</div>
+</div>
+</main>
+<!-- Bottom Ticker / Status Bar -->
+<footer class="fixed bottom-0 w-full bg-slate-900 text-slate-400 py-1.5 px-8 flex justify-between items-center z-50">
+<div class="flex gap-6 items-center">
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+<span class="text-[10px] font-data-mono">API: 12ms</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+<span class="text-[10px] font-data-mono">DB: 8ms</span>
+</div>
+</div>
+<div class="text-[10px] font-data-mono tracking-widest uppercase opacity-50">
+      HelixEdge Surveillance Engine // Build 8.2.0-STABLE
+    </div>
+</footer>
+</body></html>

@@ -43,6 +43,7 @@ fn main() {
     let start_time = Instant::now();
 
     let stream = match SignalStream::new(signal_path) {
+
         Ok(s) => s,
         Err(e) => {
             eprintln!("CRITICAL IO ERROR: Failed to map signal file. {}", e);

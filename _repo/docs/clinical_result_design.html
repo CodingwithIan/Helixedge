@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HelixEdge - Clinical Results</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#0D9488",
+                        "background-light": "#F9FAFB",
+                        "background-dark": "#102220",
+                        surface: "#FFFFFF",
+                        "text-main": "#0F172A",
+                        "text-muted": "#64748B",
+                        border: "#CBD5E1",
+                        danger: "#E11D48",
+                        success: "#10B981",
+                        warning: "#D97706",
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0px",
+                        none: "0px",
+                        sm: "0px",
+                        md: "0px",
+                        lg: "0px",
+                        xl: "0px",
+                        "2xl": "0px",
+                        "3xl": "0px",
+                        full: "0px",
+                    },
+                    boxShadow: {
+                        sm: "0 1px 2px 0 rgba(15, 23, 42, 0.05)",
+                        DEFAULT: "0 2px 4px rgba(15, 23, 42, 0.05)",
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F9FAFB;
+            color: #0F172A;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-background-light overflow-x-hidden selection:bg-primary selection:text-white">
+<!-- Back to Main Navigation Header -->
+<header class="flex items-center justify-between whitespace-nowrap border-b border-border bg-surface px-8 py-4 h-[64px] shrink-0">
+<div class="flex items-center gap-4 text-text-main">
+<button aria-label="Back to Ingestion" class="flex items-center justify-center p-2 hover:bg-background-light transition-colors group cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary">
+<span class="material-symbols-outlined text-[24px] text-text-main group-hover:text-primary transition-colors" data-icon="arrow_back">arrow_back</span>
+</button>
+<h2 class="text-text-main text-[20px] font-bold tracking-[-0.015em]">HelixEdge</h2>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-text-muted text-[12px] uppercase font-semibold tracking-[0.05em] flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-success"></span>
+                System Online
+            </span>
+</div>
+</header>
+<main class="flex-1 flex flex-col">
+<!-- Status Banner (Top 40%) -->
+<div class="w-full bg-danger pt-[102px] pb-[81px] px-8 md:px-16 lg:px-24 flex flex-col justify-end shrink-0 shadow-sm border-b border-danger">
+<div class="max-w-[1200px] w-full mx-auto flex flex-col gap-4">
+<div class="flex items-center gap-3 text-white/90">
+<span class="material-symbols-outlined text-[32px]" data-icon="warning">warning</span>
+<span class="text-[14px] uppercase font-bold tracking-[0.05em]">Critical Alert</span>
+</div>
+<h1 class="text-white text-[32px] md:text-[40px] lg:text-[48px] font-black leading-tight tracking-[-0.02em] uppercase">
+                    AMR DETECTED: RESISTANT TO CEFTRIAXONE
+                </h1>
+<h2 class="text-white/90 text-[20px] md:text-[24px] font-medium leading-snug mt-2">
+                    ESCALATE TO MEROPENEM
+                </h2>
+</div>
+</div>
+<!-- Details Section -->
+<div class="flex-1 px-8 md:px-16 lg:px-24 py-12 max-w-[1200px] w-full mx-auto flex flex-col lg:flex-row gap-12">
+<!-- Left Column: Patient Meta Block -->
+<div class="w-full lg:w-[320px] shrink-0 flex flex-col gap-8">
+<div>
+<h3 class="text-[12px] uppercase font-semibold text-text-muted tracking-[0.05em] mb-4">Patient Metadata</h3>
+<div class="bg-surface border border-border shadow-sm flex flex-col">
+<div class="p-5 border-b border-border flex flex-col gap-1">
+<span class="text-[12px] uppercase font-semibold text-text-muted tracking-[0.05em]">Patient ID</span>
+<span class="font-mono text-[16px] font-medium text-text-main">PT-9921</span>
+</div>
+<div class="p-5 border-b border-border flex flex-col gap-1">
+<span class="text-[12px] uppercase font-semibold text-text-muted tracking-[0.05em]">Sample Type</span>
+<span class="font-mono text-[16px] font-medium text-text-main">Blood Culture</span>
+</div>
+<div class="p-5 border-b border-border flex flex-col gap-1">
+<span class="text-[12px] uppercase font-semibold text-text-muted tracking-[0.05em]">Date Logged</span>
+<span class="font-mono text-[16px] font-medium text-text-main">2023-10-25 14:32</span>
+</div>
+<div class="p-5 flex flex-col gap-2">
+<span class="text-[12px] uppercase font-semibold text-text-muted tracking-[0.05em]">Current Status</span>
+<div class="inline-flex items-center gap-2 bg-danger/10 text-danger px-3 py-1.5 border border-danger/20 w-fit">
+<span class="material-symbols-outlined text-[16px]" data-icon="coronavirus">coronavirus</span>
+<span class="text-[12px] uppercase font-bold tracking-[0.05em]">AMR Detected</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Area -->
+<div class="flex flex-col gap-4 mt-auto">
+<button class="w-full h-[48px] bg-primary hover:bg-primary/90 text-white text-[14px] font-bold uppercase tracking-[0.05em] transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 flex items-center justify-center gap-2 shadow-sm border border-transparent">
+<span class="material-symbols-outlined text-[20px]" data-icon="save">save</span>
+                        Acknowledge &amp; Save
+                    </button>
+<button class="w-full h-[48px] bg-transparent hover:bg-border/30 text-text-main text-[14px] font-bold uppercase tracking-[0.05em] transition-colors focus:outline-none focus:ring-1 focus:ring-border border border-border flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[20px]" data-icon="print">print</span>
+                        Print Directive
+                    </button>
+</div>
+</div>
+<!-- Right Column: Sequencing Details -->
+<div class="flex-1 flex flex-col gap-8">
+<div>
+<h3 class="text-[12px] uppercase font-semibold text-text-muted tracking-[0.05em] mb-4">Sequencing Telemetry</h3>
+<div class="bg-surface border border-border shadow-sm p-0">
+<div class="grid grid-cols-2 md:grid-cols-4 border-b border-border">
+<div class="p-4 border-r border-border flex flex-col gap-1">
+<span class="text-[10px] uppercase font-semibold text-text-muted tracking-[0.05em]">Read Depth</span>
+<span class="font-mono text-[14px] text-text-main">~450x</span>
+</div>
+<div class="p-4 border-r border-border flex flex-col gap-1">
+<span class="text-[10px] uppercase font-semibold text-text-muted tracking-[0.05em]">Coverage</span>
+<span class="font-mono text-[14px] text-text-main">99.8%</span>
+</div>
+<div class="p-4 border-r border-border flex flex-col gap-1">
+<span class="text-[10px] uppercase font-semibold text-text-muted tracking-[0.05em]">Quality Score</span>
+<span class="font-mono text-[14px] text-text-main">Q30 &gt; 85%</span>
+</div>
+<div class="p-4 flex flex-col gap-1">
+<span class="text-[10px] uppercase font-semibold text-text-muted tracking-[0.05em]">Runtime</span>
+<span class="font-mono text-[14px] text-text-main">04h 12m</span>
+</div>
+</div>
+<div class="p-6 bg-background-light border-b border-border font-mono text-[12px] text-text-muted leading-relaxed h-[200px] overflow-y-auto">
+                            &gt; INITIALIZING ANALYSIS PIPELINE... OK<br/>
+                            &gt; ALIGNING READS TO REFERENCE... OK<br/>
+                            &gt; VARIANT CALLING IN PROGRESS... OK<br/>
+                            &gt; DETECTED BLA_CTX-M-15 GENE... CONFIRMED<br/>
+                            &gt; DETECTED OMPK35 TRUNCATION... CONFIRMED<br/>
+                            &gt; PREDICTED PHENOTYPE: EXTENDED-SPECTRUM BETA-LACTAMASE (ESBL)<br/>
+                            &gt; CHECKING CEFTRIAXONE MIC... &gt;64 MG/L (RESISTANT)<br/>
+                            &gt; HALTING FURTHER ANALYSIS... TARGET FOUND
+                        </div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clinical Horizon - Genomic Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Outfit:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#0D9488",
+            "background-light": "#F8FAFC",
+            "background-dark": "#1E293B",
+            "surface": "#FFFFFF",
+            "text-main": "#1E293B",
+            "text-muted": "#64748B",
+            "border-muted": "#CBD5E1",
+            "accent-error": "#EF4444",
+            "accent-warning": "#F59E0B",
+            "accent-success": "#10B981"
+          },
+          fontFamily: {
+            "display": ["Outfit", "sans-serif"],
+            "body": ["Plus Jakarta Sans", "sans-serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "0.75rem", "xl": "1rem", "full": "9999px"},
+          boxShadow: {
+            "float": "0 4px 24px -4px rgba(30, 41, 59, 0.05)"
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Outfit', sans-serif;
+    }
+    .font-mono-data {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    /* Custom Scrollbar for Panes */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="h-screen w-full flex flex-col overflow-hidden selection:bg-primary selection:text-white">
+<!-- TopNavBar (Shared Component) -->
+<header class="flex items-center justify-between whitespace-nowrap border-b border-solid border-border-muted px-10 py-3 bg-surface shrink-0 z-10 shadow-sm relative">
+<div class="flex items-center gap-4 text-text-main">
+<div class="size-6 text-primary">
+<svg fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_6_535)">
+<path clip-rule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fill-rule="evenodd"></path>
+</g>
+<defs>
+<clippath id="clip0_6_535"><rect fill="white" height="48" width="48"></rect></clippath>
+</defs>
+</svg>
+</div>
+<h2 class="text-text-main text-xl font-bold leading-tight tracking-[-0.015em] font-display">HelixEdge</h2>
+</div>
+<div class="flex gap-3">
+<!-- Mode Toggle -->
+<button class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-md h-9 px-4 bg-primary text-surface text-sm font-semibold leading-normal tracking-[0.015em] shadow-sm transition-transform hover:scale-[0.98]">
+<span class="material-symbols-outlined mr-2 text-[18px]">biotech</span>
+<span class="truncate">Mode B (Lab Analytics)</span>
+</button>
+<!-- Icon Buttons -->
+<button class="flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-md bg-background-light text-text-main border border-border-muted hover:bg-border-muted/30 transition-colors">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+<button class="flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-md bg-background-light text-text-main border border-border-muted hover:bg-border-muted/30 transition-colors">
+<span class="material-symbols-outlined text-[20px]">monitoring</span>
+</button>
+</div>
+</header>
+<!-- Main 3-Pane Layout -->
+<main class="flex flex-1 overflow-hidden p-4 gap-4 h-full">
+<!-- Left Pane: Variant List -->
+<aside class="w-[320px] shrink-0 flex flex-col bg-surface rounded-lg border border-border-muted shadow-float overflow-hidden">
+<!-- Pane Header -->
+<div class="p-4 border-b border-border-muted bg-background-light">
+<h3 class="text-lg font-semibold text-text-main flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">list_alt</span>
+          Detected Variants
+        </h3>
+<p class="text-xs text-text-muted mt-1">Batch: HX-2023-11-A</p>
+</div>
+<!-- Search -->
+<div class="p-3 border-b border-border-muted">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-text-muted text-[18px]">search</span>
+<input class="w-full pl-9 pr-3 py-2 text-sm bg-background-light border border-border-muted rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-shadow placeholder:text-text-muted" placeholder="Search lineages..." type="text"/>
+</div>
+</div>
+<!-- Scrollable List -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2">
+<!-- Active Variant Item -->
+<div class="p-3 rounded-md border border-primary bg-primary/5 cursor-pointer relative overflow-hidden group">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-semibold text-text-main text-sm">Lineage B.1.1.7</h4>
+<span class="inline-flex items-center justify-center rounded-full bg-accent-error/10 px-2 py-0.5 text-[10px] font-bold text-accent-error uppercase tracking-wide">High Alert</span>
+</div>
+<div class="space-y-1 mt-2">
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Detected:</span>
+<span class="font-medium">10:42 AM</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Confidence:</span>
+<span class="font-mono-data text-primary font-medium">99.8%</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Mutations:</span>
+<span class="font-mono-data">14 (3 Crit)</span>
+</div>
+</div>
+</div>
+<!-- Inactive Variant Item 1 -->
+<div class="p-3 rounded-md border border-border-muted bg-surface hover:bg-background-light cursor-pointer transition-colors group">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-medium text-text-main text-sm">Lineage AY.4.2</h4>
+<span class="inline-flex items-center justify-center rounded-full bg-accent-warning/10 px-2 py-0.5 text-[10px] font-bold text-accent-warning uppercase tracking-wide">Monitor</span>
+</div>
+<div class="space-y-1 mt-2">
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Detected:</span>
+<span class="font-medium">10:45 AM</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Confidence:</span>
+<span class="font-mono-data text-text-main">94.2%</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Mutations:</span>
+<span class="font-mono-data">8 (0 Crit)</span>
+</div>
+</div>
+</div>
+<!-- Inactive Variant Item 2 -->
+<div class="p-3 rounded-md border border-border-muted bg-surface hover:bg-background-light cursor-pointer transition-colors group">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-medium text-text-main text-sm">Lineage P.1</h4>
+</div>
+<div class="space-y-1 mt-2">
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Detected:</span>
+<span class="font-medium">10:51 AM</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Confidence:</span>
+<span class="font-mono-data text-text-main">88.5%</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Mutations:</span>
+<span class="font-mono-data">5 (0 Crit)</span>
+</div>
+</div>
+</div>
+<!-- Inactive Variant Item 3 -->
+<div class="p-3 rounded-md border border-border-muted bg-surface hover:bg-background-light cursor-pointer transition-colors group opacity-70">
+<div class="flex justify-between items-start mb-1">
+<h4 class="font-medium text-text-main text-sm">Unclassified</h4>
+<span class="inline-flex items-center justify-center rounded-full bg-border-muted/30 px-2 py-0.5 text-[10px] font-bold text-text-muted uppercase tracking-wide">Low Conf</span>
+</div>
+<div class="space-y-1 mt-2">
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Detected:</span>
+<span class="font-medium">10:55 AM</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Confidence:</span>
+<span class="font-mono-data text-text-main">42.1%</span>
+</div>
+<div class="flex justify-between text-xs">
+<span class="text-text-muted">Mutations:</span>
+<span class="font-mono-data">--</span>
+</div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Center Pane: Phylogenetic Tree Canvas -->
+<section class="flex-1 flex flex-col bg-surface rounded-lg border border-border-muted shadow-float overflow-hidden relative">
+<!-- Canvas Header & Tools -->
+<div class="p-3 border-b border-border-muted bg-surface flex justify-between items-center absolute top-0 left-0 right-0 z-10 bg-opacity-90 backdrop-blur-sm">
+<h3 class="text-md font-semibold text-text-main flex items-center gap-2">
+<span class="material-symbols-outlined text-text-muted text-[18px]">account_tree</span>
+          Phylogenetic Topology
+        </h3>
+<div class="flex gap-2">
+<div class="flex bg-background-light rounded-md border border-border-muted overflow-hidden">
+<button class="p-1.5 hover:bg-border-muted/30 transition-colors text-text-main border-r border-border-muted" title="Zoom In">
+<span class="material-symbols-outlined text-[16px]">zoom_in</span>
+</button>
+<button class="p-1.5 hover:bg-border-muted/30 transition-colors text-text-main border-r border-border-muted" title="Zoom Out">
+<span class="material-symbols-outlined text-[16px]">zoom_out</span>
+</button>
+<button class="p-1.5 hover:bg-border-muted/30 transition-colors text-text-main" title="Reset View">
+<span class="material-symbols-outlined text-[16px]">fit_screen</span>
+</button>
+</div>
+<button class="flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-background-light border border-border-muted rounded-md hover:bg-border-muted/30 transition-colors">
+<span class="material-symbols-outlined text-[14px]">download</span> Export SVG
+          </button>
+</div>
+</div>
+<!-- Interactive Canvas Area -->
+<div class="flex-1 w-full h-full bg-[#FAFCFC] relative overflow-hidden mt-[53px] cursor-move flex items-center justify-center">
+<!-- SVG Placeholder for Phylogenetic Tree -->
+<svg class="absolute inset-0 w-full h-full" height="100%" viewbox="0 0 800 600" width="100%">
+<defs>
+<pattern height="40" id="grid" patternunits="userSpaceOnUse" width="40">
+<path d="M 40 0 L 0 0 0 40" fill="none" stroke="#CBD5E1" stroke-dasharray="2 2" stroke-width="0.5"></path>
+</pattern>
+</defs>
+<rect fill="url(#grid)" height="100%" width="100%"></rect>
+<g transform="translate(50, 300)">
+<!-- Root -->
+<circle cx="0" cy="0" fill="#64748B" r="4"></circle>
+<text fill="#64748B" font-family="Plus Jakarta Sans" font-size="10" text-anchor="middle" x="-10" y="20">Root</text>
+<!-- Main Branch 1 -->
+<path d="M 0 0 C 50 0, 100 -100, 200 -100" fill="none" stroke="#CBD5E1" stroke-width="2"></path>
+<circle cx="200" cy="-100" fill="#64748B" r="4"></circle>
+<!-- Sub Branch 1A -->
+<path d="M 200 -100 C 250 -100, 300 -150, 400 -150" fill="none" stroke="#CBD5E1" stroke-width="2"></path>
+<circle cx="400" cy="-150" fill="#64748B" r="5"></circle>
+<text fill="#64748B" font-family="Plus Jakarta Sans" font-size="12" x="410" y="-147">A.1</text>
+<!-- Sub Branch 1B (Active) -->
+<path d="M 200 -100 C 250 -100, 300 -50, 350 -50 C 400 -50, 450 -20, 500 -20" fill="none" stroke="#0D9488" stroke-width="3"></path>
+<circle class="shadow-sm" cx="500" cy="-20" fill="#0D9488" r="8" stroke="#FFFFFF" stroke-width="2"></circle>
+<circle class="animate-[spin_4s_linear_infinite]" cx="500" cy="-20" fill="none" r="14" stroke="#0D9488" stroke-dasharray="4 2" stroke-width="1"></circle>
+<text fill="#0D9488" font-family="Plus Jakarta Sans" font-size="14" font-weight="600" x="520" y="-16">B.1.1.7 (Selected)</text>
+<!-- Main Branch 2 -->
+<path d="M 0 0 C 50 0, 100 150, 250 150" fill="none" stroke="#CBD5E1" stroke-width="2"></path>
+<circle cx="250" cy="150" fill="#64748B" r="4"></circle>
+<!-- Sub Branch 2A -->
+<path d="M 250 150 C 300 150, 350 100, 450 100" fill="none" stroke="#CBD5E1" stroke-width="2"></path>
+<circle cx="450" cy="100" fill="#F59E0B" r="5"></circle>
+<text fill="#1E293B" font-family="Plus Jakarta Sans" font-size="12" x="460" y="103">AY.4.2</text>
+<!-- Sub Branch 2B -->
+<path d="M 250 150 C 300 150, 350 200, 400 200" fill="none" stroke="#CBD5E1" stroke-width="2"></path>
+<circle cx="400" cy="200" fill="#64748B" r="5"></circle>
+<text fill="#64748B" font-family="Plus Jakarta Sans" font-size="12" x="410" y="203">P.1</text>
+</g>
+</svg>
+<!-- Legend Overlay -->
+<div class="absolute bottom-4 right-4 bg-surface/90 backdrop-blur border border-border-muted rounded-md p-3 text-xs shadow-sm">
+<div class="font-semibold mb-2 text-text-main">Node Legend</div>
+<div class="space-y-1.5">
+<div class="flex items-center gap-2">
+<span class="size-2.5 rounded-full bg-primary block"></span>
+<span class="text-text-muted">Selected Target</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="size-2.5 rounded-full bg-accent-warning block"></span>
+<span class="text-text-muted">Monitored Lineage</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="size-2.5 rounded-full bg-text-muted block"></span>
+<span class="text-text-muted">Reference Node</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Pane: Sequence Inspector -->
+<aside class="w-[400px] shrink-0 flex flex-col bg-surface rounded-lg border border-border-muted shadow-float overflow-hidden">
+<!-- Pane Header -->
+<div class="p-4 border-b border-border-muted bg-background-light">
+<h3 class="text-lg font-semibold text-text-main flex items-center gap-2 font-display">
+<span class="material-symbols-outlined text-primary text-[20px]">troubleshoot</span>
+          Sequence Inspector
+        </h3>
+<div class="mt-2 flex gap-2">
+<span class="inline-flex items-center justify-center rounded px-2 py-1 text-[10px] font-bold bg-primary/10 text-primary uppercase border border-primary/20">Spike Protein</span>
+<span class="inline-flex items-center justify-center rounded px-2 py-1 text-[10px] font-bold bg-background-dark/5 text-text-muted uppercase border border-border-muted">N501Y</span>
+</div>
+</div>
+<!-- Metadata Panel -->
+<div class="p-4 border-b border-border-muted grid grid-cols-2 gap-4 bg-surface text-sm">
+<div>
+<div class="text-[11px] text-text-muted uppercase font-bold tracking-wider mb-1">Position</div>
+<div class="font-mono-data font-medium text-text-main">23,063</div>
+</div>
+<div>
+<div class="text-[11px] text-text-muted uppercase font-bold tracking-wider mb-1">Gene</div>
+<div class="font-medium text-text-main">S (Spike)</div>
+</div>
+<div>
+<div class="text-[11px] text-text-muted uppercase font-bold tracking-wider mb-1">Reference Base</div>
+<div class="font-mono-data font-medium text-text-main">A (Adenine)</div>
+</div>
+<div>
+<div class="text-[11px] text-text-muted uppercase font-bold tracking-wider mb-1">Alternate Base</div>
+<div class="font-mono-data font-bold text-accent-error">T (Thymine)</div>
+</div>
+</div>
+<!-- Sequence View (The core of this pane) -->
+<div class="flex-1 flex flex-col bg-background-dark text-slate-300 overflow-hidden relative">
+<div class="p-2 border-b border-slate-700 bg-slate-800 flex justify-between items-center text-xs">
+<span class="font-mono-data text-slate-400">FASTA Offset: +23000</span>
+<div class="flex gap-3">
+<label class="flex items-center gap-1 cursor-pointer">
+<input checked="" class="form-checkbox h-3 w-3 text-primary border-slate-500 rounded-sm bg-transparent focus:ring-offset-slate-800" type="checkbox"/>
+<span class="text-slate-400">Highlight Mut</span>
+</label>
+<label class="flex items-center gap-1 cursor-pointer">
+<input class="form-checkbox h-3 w-3 text-primary border-slate-500 rounded-sm bg-transparent focus:ring-offset-slate-800" type="checkbox"/>
+<span class="text-slate-400">Trans Amino</span>
+</label>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto custom-scrollbar p-4 font-mono-data text-[13px] leading-relaxed tracking-widest break-all select-text">
+<!-- Normal Sequence -->
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<br/>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<!-- Critical Mutation Highlight -->
+<span class="bg-red-900/40 text-red-300 px-0.5 rounded-sm border border-red-500/50 relative group cursor-help">
+            T
+            <!-- Tooltip -->
+<div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block w-max bg-surface text-text-main text-xs p-2 rounded shadow-lg border border-border-muted z-20 font-body tracking-normal leading-normal">
+<div class="font-bold text-accent-error mb-0.5">A -&gt; T Transversion</div>
+<div class="text-text-muted">Conf: 99.9% | Depth: 450x</div>
+<!-- triangle -->
+<div class="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-surface"></div>
+</div>
+</span>
+<!-- Continue Normal -->
+<span class="opacity-70">GATCG</span>
+<br/>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<br/>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<br/>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<!-- Secondary Mutation -->
+<span class="bg-amber-900/30 text-amber-300 px-0.5 rounded-sm border border-amber-500/30">C</span>
+<span class="opacity-70">GATC</span>
+<br/>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<span class="opacity-70">GATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC</span>
+<!-- Padding for scroll -->
+<div class="h-20"></div>
+</div>
+<!-- Scroll indicator shadow -->
+<div class="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background-dark to-transparent pointer-events-none"></div>
+</div>
+<!-- Action Footer -->
+<div class="p-3 bg-surface border-t border-border-muted flex justify-end gap-2">
+<button class="px-4 py-2 text-sm font-medium text-text-main bg-background-light border border-border-muted rounded-md hover:bg-border-muted/30 transition-colors">Flag Anomaly</button>
+<button class="px-4 py-2 text-sm font-medium text-surface bg-primary rounded-md hover:bg-teal-700 transition-colors shadow-sm">Add to Directive</button>
+</div>
+</aside>
+</main>
+</body></html>

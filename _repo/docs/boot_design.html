@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HelixEdge - Boot</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#0ea498",
+          "background-light": "#f6f8f8",
+          "background-dark": "#102220",
+          "clinical-bg": "#F8FAFC",
+          "surface": "#FFFFFF",
+          "text-slate": "#1E293B",
+          "muted": "#CBD5E1",
+          "error": "#EF4444",
+          "warning": "#F59E0B",
+          "success": "#10B981",
+        },
+        fontFamily: {
+          "display": ["Plus Jakarta Sans", "sans-serif"],
+          "body": ["Plus Jakarta Sans", "sans-serif"]
+        },
+        borderRadius: {"DEFAULT": "0.5rem", "lg": "0.75rem", "xl": "1.5rem", "full": "9999px"},
+        boxShadow: {
+            'float': '0 4px 24px -4px rgba(30, 41, 59, 0.05)',
+            'float-lg': '0 12px 32px -4px rgba(30, 41, 59, 0.1)',
+        }
+      },
+    },
+  }
+</script>
+<style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0; }
+    
+    /* Animations */
+    @keyframes pulse-opacity {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    .animate-pulse-opacity {
+        animation: pulse-opacity 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes glow {
+        0%, 100% { box-shadow: 0 0 4px #10B981, 0 0 8px #10B981; }
+        50% { box-shadow: 0 0 2px #10B981, 0 0 4px #10B981; }
+    }
+    .animate-glow {
+        animation: glow 2s ease-in-out infinite;
+    }
+</style>
+</head>
+<body class="bg-clinical-bg min-h-screen flex items-center justify-center p-4">
+<!-- Main Modal Container -->
+<div class="bg-surface rounded-xl shadow-float w-full max-w-2xl p-8 flex flex-col items-center border border-muted/30">
+<!-- Logo and Status Section -->
+<div class="flex flex-col items-center mb-10 w-full relative">
+<!-- Logo -->
+<div class="w-12 h-12 text-primary mb-6 animate-pulse-opacity flex items-center justify-center">
+<svg fill="none" height="48" viewbox="0 0 48 48" width="48" xmlns="http://www.w3.org/2000/svg">
+<path d="M24 4C12.9543 4 4 12.9543 4 24C4 35.0457 12.9543 44 24 44C35.0457 44 44 35.0457 44 24C44 12.9543 35.0457 4 24 4Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path>
+<path d="M16 24L32 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path>
+<path d="M24 16L24 32" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"></path>
+</svg>
+</div>
+<!-- Status Indicator -->
+<div class="flex items-center gap-2 bg-clinical-bg px-4 py-2 rounded-full border border-muted/50 mb-4">
+<div class="w-2 h-2 rounded-full bg-success animate-glow"></div>
+<span class="text-sm font-medium text-text-slate tracking-wide">System Ready (Offline Mode)</span>
+</div>
+<h1 class="text-2xl font-bold text-text-slate">HelixEdge Initialization</h1>
+</div>
+<!-- Mode Selection Section (Shared Component logic adapted) -->
+<div class="w-full flex flex-col gap-6" style="--radio-dot-svg: url('data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27%230ea498%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3ccircle cx=%278%27 cy=%278%27 r=%273%27/%3e%3c/svg%3e');">
+<h2 class="text-text-slate text-lg font-semibold px-2 text-center">Select Operating Mode</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+<!-- Mode A Card -->
+<label class="group relative flex flex-col gap-3 rounded-xl border border-muted bg-surface p-6 cursor-pointer hover:border-primary hover:shadow-float-lg transition-all duration-200 active:scale-95 h-[140px]">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-2xl">speed</span>
+<span class="text-text-slate font-bold text-lg">Mode A</span>
+</div>
+<input checked="" class="h-5 w-5 border-2 border-muted bg-transparent text-transparent checked:border-primary checked:bg-[image:--radio-dot-svg] focus:outline-none focus:ring-0 focus:ring-offset-0 checked:focus:border-primary cursor-pointer" name="mode-select" type="radio"/>
+</div>
+<div class="flex flex-col">
+<p class="text-text-slate font-semibold mb-1">Rapid Triage</p>
+<p class="text-text-slate/70 text-sm leading-relaxed">Quick ingestion and critical anomaly detection.</p>
+</div>
+</label>
+<!-- Mode B Card -->
+<label class="group relative flex flex-col gap-3 rounded-xl border border-muted bg-surface p-6 cursor-pointer hover:border-primary hover:shadow-float-lg transition-all duration-200 active:scale-95 h-[140px]">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-2xl">science</span>
+<span class="text-text-slate font-bold text-lg">Mode B</span>
+</div>
+<input class="h-5 w-5 border-2 border-muted bg-transparent text-transparent checked:border-primary checked:bg-[image:--radio-dot-svg] focus:outline-none focus:ring-0 focus:ring-offset-0 checked:focus:border-primary cursor-pointer" name="mode-select" type="radio"/>
+</div>
+<div class="flex flex-col">
+<p class="text-text-slate font-semibold mb-1">Lab Analytics</p>
+<p class="text-text-slate/70 text-sm leading-relaxed">Deep phylogenetic analysis and variant exploration.</p>
+</div>
+</label>
+</div>
+</div>
+<!-- Continue Button (Contextual) -->
+<button class="mt-10 bg-primary hover:bg-primary/90 text-white font-medium py-3 px-8 rounded-lg shadow-sm transition-colors w-full md:w-auto min-w-[200px]">
+            Launch Selected Mode
+        </button>
+</div>
+</body></html>
