@@ -1,5 +1,5 @@
-import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../shared/database_service.dart';
 import '../../../shared/engine_service.dart';
 import '../../global/application/ingestion_state_provider.dart';
 
@@ -12,10 +12,38 @@ enum PipelineStatus {
 }
 
 class PipelineNotifier extends Notifier<PipelineStatus> {
-  StreamSubscription? _logSub;
-
   @override
   PipelineStatus build() {
+    ref.listen<AsyncValue<ClinicalResult>>(clinicalResultProvider, (
+      previous,
+      next,
+    ) {
+      if (state == PipelineStatus.readingSignal ||
+          state == PipelineStatus.complete) {
+        // Only progress if we are in an intermediate state, depending on how this is designed.
+        // Actually, let's just trace forward.
+      }
+
+      final result = next.value;
+      if (result == null) return;
+
+      if (result.isComplete) {
+        state = PipelineStatus.complete;
+      } else if (result.statusMessage != null) {
+        final msg = result.statusMessage!;
+        if (msg.contains("translating") || msg.contains("GGML")) {
+          state = PipelineStatus.translatingDna;
+        } else if (msg.contains("scanning") || msg.contains("aligned")) {
+          state = PipelineStatus.scanningPathogens;
+        } else if (msg.contains("evaluating") ||
+            msg.contains("telemetry") ||
+            (result.pathogenIdentified != 'Pending...' &&
+                result.pathogenIdentified != 'Analyzing...')) {
+          state = PipelineStatus.evaluatingResistance;
+        }
+      }
+    });
+
     return PipelineStatus.readingSignal;
   }
 
@@ -24,28 +52,14 @@ class PipelineNotifier extends Notifier<PipelineStatus> {
     if (engine.isRunning) return;
 
     state = PipelineStatus.readingSignal;
-    final payload =
-        ref.read(ingestionStateProvider).selectedPayload ?? "unknown.pod5";
 
-    _logSub?.cancel();
-    _logSub = engine.outputStream.listen((log) {
-      if (log.contains("[SYSTEM_COMPLETE]")) {
-        state = PipelineStatus.complete;
-      } else if (log.contains("[GGML] Loaded models")) {
-        state = PipelineStatus.translatingDna;
-      } else if (log.contains("[GGML] First decode") ||
-          log.contains("aligned_query")) {
-        state = PipelineStatus.scanningPathogens;
-      } else if (log.contains("Pipeline Telemetry")) {
-        state = PipelineStatus.evaluatingResistance;
-      }
-    });
+    final ingestionState = ref.read(ingestionStateProvider);
+    final payload = ingestionState.selectedPayload ?? "unknown.pod5";
 
     await engine.runEngine(payload);
   }
 
   void reset() {
-    _logSub?.cancel();
     state = PipelineStatus.readingSignal;
   }
 }

@@ -1,9 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/app_theme.dart';
-import '../../../shared/engine_service.dart';
 import '../application/pipeline_progress_provider.dart';
 
 class ClinicalProgressScreen extends ConsumerStatefulWidget {
@@ -16,45 +14,25 @@ class ClinicalProgressScreen extends ConsumerStatefulWidget {
 
 class _ClinicalProgressScreenState
     extends ConsumerState<ClinicalProgressScreen> {
-  final ScrollController _scrollController = ScrollController();
-  final List<String> _logs = [];
-  StreamSubscription<String>? _logSubscription;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final engine = ref.read(engineServiceProvider);
-      setState(() {
-        _logs.addAll(engine.currentLog);
-      });
-
-      _logSubscription = engine.outputStream.listen((log) {
-        if (log != "[SYSTEM_COMPLETE]" && mounted) {
-          setState(() {
-            _logs.add(log);
-          });
-          Future.delayed(const Duration(milliseconds: 50), _scrollToBottom);
-        }
-      });
       ref.read(pipelineProgressProvider.notifier).startPipeline();
     });
   }
 
-  @override
-  void dispose() {
-    _logSubscription?.cancel();
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-      );
+  int _getCurrentStep(PipelineStatus status) {
+    switch (status) {
+      case PipelineStatus.readingSignal:
+        return 0;
+      case PipelineStatus.translatingDna:
+        return 1;
+      case PipelineStatus.scanningPathogens:
+        return 2;
+      case PipelineStatus.evaluatingResistance:
+      case PipelineStatus.complete:
+        return 3;
     }
   }
 
@@ -79,6 +57,8 @@ class _ClinicalProgressScreenState
     } else if (status == PipelineStatus.complete) {
       statusText = 'Sequencing Complete';
     }
+
+    final currentStep = _getCurrentStep(status);
 
     return Scaffold(
       backgroundColor: HelixColors.backgroundLight,
@@ -112,32 +92,50 @@ class _ClinicalProgressScreenState
               ),
               const SizedBox(height: 32),
 
-              // Terminal Output Simulator
+              // Sanitized UI Stepper
               Expanded(
                 child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF334155)),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    itemCount: _logs.length,
-                    itemBuilder: (context, index) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 4.0),
-                        child: Text(
-                          _logs[index],
-                          style: const TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            color: Color(0xFF10B981),
-                            fontSize: 12,
-                          ),
+                  constraints: const BoxConstraints(maxWidth: 800),
+                  child: Stepper(
+                    currentStep: currentStep,
+                    controlsBuilder: (context, details) =>
+                        const SizedBox.shrink(),
+                    steps: [
+                      Step(
+                        title: const Text('1. Initializing System'),
+                        content: const SizedBox.shrink(),
+                        isActive: currentStep >= 0,
+                        state: currentStep > 0
+                            ? StepState.complete
+                            : StepState.indexed,
+                      ),
+                      Step(
+                        title: const Text('2. Basecalling Sequencing Signal'),
+                        content: const SizedBox.shrink(),
+                        isActive: currentStep >= 1,
+                        state: currentStep > 1
+                            ? StepState.complete
+                            : StepState.indexed,
+                      ),
+                      Step(
+                        title: const Text('3. Scanning Pathogen Signatures'),
+                        content: const SizedBox.shrink(),
+                        isActive: currentStep >= 2,
+                        state: currentStep > 2
+                            ? StepState.complete
+                            : StepState.indexed,
+                      ),
+                      Step(
+                        title: const Text(
+                          '4. Evaluating Antimicrobial Resistance',
                         ),
-                      );
-                    },
+                        content: const SizedBox.shrink(),
+                        isActive: currentStep >= 3,
+                        state: isComplete
+                            ? StepState.complete
+                            : StepState.indexed,
+                      ),
+                    ],
                   ),
                 ),
               ),

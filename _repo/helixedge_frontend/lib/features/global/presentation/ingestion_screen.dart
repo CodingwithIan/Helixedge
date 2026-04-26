@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../shared/app_theme.dart';
-import '../../../shared/ipc_service.dart';
+import '../../../shared/database_service.dart';
 import '../application/ingestion_state_provider.dart';
 
 class HardwareConnectionNotifier extends Notifier<bool> {
@@ -309,6 +309,11 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
           const SizedBox(height: 32),
           _buildOriginClinicField(context),
 
+          const SizedBox(height: 32),
+
+          // Execution Profile Selection
+          _buildExecutionProfileToggle(context),
+
           const SizedBox(height: 48),
 
           SizedBox(
@@ -342,6 +347,173 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildExecutionProfileToggle(BuildContext context) {
+    final currentProfile = ref.watch(ingestionStateProvider).executionProfile;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'EXECUTION PROFILE',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: HelixColors.slate500,
+            fontWeight: FontWeight.w600,
+            fontSize: 10,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: HelixColors.slate50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: HelixColors.slate200),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => ref
+                      .read(ingestionStateProvider.notifier)
+                      .setExecutionProfile(ExecutionProfile.triage),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: currentProfile == ExecutionProfile.triage
+                          ? Colors.white
+                          : Colors.transparent,
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(8),
+                      ),
+                      border: currentProfile == ExecutionProfile.triage
+                          ? Border.all(color: HelixColors.primary, width: 2)
+                          : Border.all(color: Colors.transparent, width: 2),
+                      boxShadow: currentProfile == ExecutionProfile.triage
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.05),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.bolt,
+                              size: 18,
+                              color: currentProfile == ExecutionProfile.triage
+                                  ? HelixColors.primary
+                                  : HelixColors.slate400,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '⚡ Triage Mode',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color:
+                                        currentProfile ==
+                                            ExecutionProfile.triage
+                                        ? HelixColors.primary
+                                        : HelixColors.slate500,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Limits compute to conserve battery and thermal headroom.',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: HelixColors.slate500,
+                                fontSize: 11,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => ref
+                      .read(ingestionStateProvider.notifier)
+                      .setExecutionProfile(ExecutionProfile.lab),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: currentProfile == ExecutionProfile.lab
+                          ? Colors.white
+                          : Colors.transparent,
+                      borderRadius: const BorderRadius.horizontal(
+                        right: Radius.circular(8),
+                      ),
+                      border: currentProfile == ExecutionProfile.lab
+                          ? Border.all(color: HelixColors.primary, width: 2)
+                          : Border.all(color: Colors.transparent, width: 2),
+                      boxShadow: currentProfile == ExecutionProfile.lab
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.05),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.science,
+                              size: 18,
+                              color: currentProfile == ExecutionProfile.lab
+                                  ? HelixColors.primary
+                                  : HelixColors.slate400,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '🔬 Lab Mode',
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color:
+                                        currentProfile == ExecutionProfile.lab
+                                        ? HelixColors.primary
+                                        : HelixColors.slate500,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Saturates all available CPU cores and memory for maximum throughput.',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: HelixColors.slate500,
+                                fontSize: 11,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
