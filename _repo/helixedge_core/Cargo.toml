@@ -4,12 +4,14 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+crossbeam-channel = "0.5.15"
 # The crate that generates safe C++ bindings
 cxx = "1.0"
 directories = "6.0.0"
 # Zero-copy memory-mapped file I/O for raw signal streaming
 memmap2 = "0.9"
 rusqlite = { version = "0.39.0", features = ["bundled"] }
+sysinfo = "0.38.4"
 
 [build-dependencies]
 # The crate that compiles our C++ engine during the Cargo build step

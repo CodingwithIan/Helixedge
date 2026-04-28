@@ -192,12 +192,12 @@ namespace helixedge
     // Accepts raw int16_t signal from the Rust SignalStream, builds and
     // executes the full GGML graph, returns the decoded DNA sequence.
     // =========================================================================
-    rust::String basecall_signal(rust::Slice<const int16_t> signal, int32_t threads)
+    rust::Vec<rust::String> basecall_signals(rust::Slice<const int16_t> signal, int32_t batch_size, int32_t threads)
     {
         const auto n = static_cast<int64_t>(signal.size());
-        if (n < CONV_KWIDTH)
+        if (n / batch_size < CONV_KWIDTH)
         {
-            return rust::String();
+            return rust::Vec<rust::String>();
         }
 
         // =================================================================
@@ -206,7 +206,7 @@ namespace helixedge
         if (!load_weights_once())
         {
             std::fprintf(stderr, "[GGML] FATAL: weight loading failed\n");
-            return rust::String();
+            return rust::Vec<rust::String>();
         }
 
         // =================================================================
@@ -222,7 +222,7 @@ namespace helixedge
         if (!ctx)
         {
             std::fprintf(stderr, "[GGML] FATAL: context allocation failed\n");
-            return rust::String();
+            return rust::Vec<rust::String>();
         }
 
         // =================================================================
@@ -250,7 +250,8 @@ namespace helixedge
         // 4. Create input tensor — standardize signal
         //    Normalization: (x - 94.0) / 24.0
         // =================================================================
-        struct ggml_tensor *input_f32 = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, n);
+        const int64_t n_per_read = n / batch_size;
+struct ggml_tensor *input_f32 = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_per_read, batch_size);
         {
             float *dst = reinterpret_cast<float *>(input_f32->data);
             for (int64_t i = 0; i < n; ++i)
@@ -258,7 +259,7 @@ namespace helixedge
         }
 
         // Reshape to {N, 1} for ggml_conv_1d (expects {length, in_channels})
-        struct ggml_tensor *input_2d = ggml_reshape_2d(ctx, input_f32, n, CONV_IN_CH);
+        struct ggml_tensor *input_2d = ggml_reshape_3d(ctx, input_f32, n_per_read, CONV_IN_CH, batch_size);
 
         // =================================================================
         // 5. Build the GGML computation graph
@@ -364,7 +365,7 @@ namespace helixedge
         // =================================================================
         ggml_free(ctx);
 
-        return rust::String(sequence.data(), sequence.size());
+        rust::Vec<rust::String> res; res.push_back(rust::String(sequence.data(), sequence.size())); return res; // Batch simulation stub
     }
 
 } // namespace helixedge
