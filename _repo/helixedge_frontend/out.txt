@@ -1,0 +1,20 @@
+Analyzing helixedge_frontend...                                 
+
+  error • Undefined name 'clinicalResultProvider' • lib/features/clinical/application/pipeline_progress_provider.dart:17:44 • undefined_identifier
+  error • Undefined name 'clinicalResultProvider' • lib/features/clinical/application/pipeline_progress_provider.dart:78:28 • undefined_identifier
+  error • Undefined name 'batchClinicalResultProvider' • lib/features/clinical/presentation/batch_results_screen.dart:13:36 • undefined_identifier
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/clinical/presentation/batch_results_screen.dart:68:40 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/clinical/presentation/batch_results_screen.dart:103:42 • deprecated_member_use
+  error • Undefined name 'batchClinicalResultProvider' • lib/features/clinical/presentation/clinical_directive_screen.dart:389:36 • undefined_identifier
+  error • Undefined name 'telemetryStreamProvider' • lib/features/global/presentation/ingestion_screen.dart:956:38 • undefined_identifier
+warning • Dead code • lib/shared/database_service.dart:188:3 • dead_code
+warning • The declaration 'getBatchPipelineResultStream' isn't referenced • lib/shared/database_service.dart:188:32 • unused_element
+  error • The instance member 'databaseServiceProvider' can't be accessed in an initializer • lib/shared/database_service.dart:224:29 • implicit_this_reference_in_initializer
+  error • The instance member 'databaseServiceProvider' can't be accessed in an initializer • lib/shared/database_service.dart:229:29 • implicit_this_reference_in_initializer
+  error • The method 'getBatchPipelineResultStream' isn't defined for the type 'DatabaseService' • lib/shared/database_service.dart:230:18 • undefined_method
+  error • The instance member 'databaseServiceProvider' can't be accessed in an initializer • lib/shared/database_service.dart:234:29 • implicit_this_reference_in_initializer
+  error • Expected to find '}' • lib/shared/database_service.dart:237:1 • expected_token
+   info • Empty catch block • lib/shared/engine_service.dart:73:27 • empty_catches
+   info • The imported package 'path_provider_linux' isn't a dependency of the importing package • test_path.dart:2:8 • depend_on_referenced_packages
+   info • Don't invoke 'print' in production code • test_path.dart:6:3 • avoid_print
+

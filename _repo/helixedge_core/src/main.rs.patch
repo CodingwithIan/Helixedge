@@ -1,0 +1,34 @@
+--- helixedge_core/src/main.rs
++++ helixedge_core/src/main.rs
+@@ -35,16 +35,19 @@
+ 
+ // Task 2: Dynamic Memory Arena
+-enum ReferenceArena {
+-    Heap(Vec<u8>),
+-    Mmap(()), // Mock memmap handle since there's no actual file
++pub enum ReferenceArena {
++    Heap(Vec<u8>),
++    Mmap(()),
+ }
+ 
+ impl ReferenceArena {
+     fn new(profile: &str) -> Self {
+         let mut sys = System::new_all();
+         sys.refresh_all();
+         // Memory in bytes
+         let mem = sys.available_memory();
+         
+-        if profile != "triage" && mem >= 8 * 1024 * 1024 * 1024 {
++        if mem > 8 * 1024 * 1024 * 1024 && profile != "triage" {
+             println!("Memory > 8GB & not triage. Loading entire K-mer index to Heap for O(1) lookup.");
+             ReferenceArena::Heap(vec![0; 100]) // Mock the K-mer index allocation
+-        } else {
++        } else if mem < 4 * 1024 * 1024 * 1024 || profile == "triage" {
+             println!("Memory < 4GB or triage profile. Fallback to memmap2 page-cache strategy.");
+             ReferenceArena::Mmap(()) // Mock the memmap2 fallback
++        } else {
++            println!("Memory between 4GB and 8GB. Fallback to memmap2 page-cache strategy.");
++            ReferenceArena::Mmap(())
+         }
+     }
+ }
