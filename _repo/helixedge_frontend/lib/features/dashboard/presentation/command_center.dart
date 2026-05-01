@@ -1,9 +1,25 @@
+// SOFT-DELETED: Legacy command center screen.
+// Superseded by operational_dashboard_screen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
-import '../../../shared/database_service.dart';
+import '../../clinical/application/clinical_result_provider.dart';
+
+// Stub providers for removed database_service types
+final batchClinicalResultProvider =
+    FutureProvider<List<ClinicalResult>>((ref) async => []);
+
+class _TelemetryStub {
+  final double cpuTemperature = 0;
+  final int memoryUsageMb = 0;
+  final double ssdIoThrouputMb = 0;
+  final bool isThrottling = false;
+}
+
+final telemetryStreamProvider =
+    StreamProvider<_TelemetryStub>((ref) => Stream.value(_TelemetryStub()));
 
 class CommandCenter extends ConsumerStatefulWidget {
   const CommandCenter({super.key});

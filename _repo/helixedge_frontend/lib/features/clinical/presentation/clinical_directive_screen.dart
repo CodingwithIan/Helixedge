@@ -1,3 +1,5 @@
+// SOFT-DELETED: Legacy clinical directive screen.
+// Superseded by pdf_export_service.dart and history_ledger_screen.dart
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../../shared/app_theme.dart';
-import '../../../shared/database_service.dart';
+import '../application/clinical_result_provider.dart';
 
 class ClinicalDirectiveScreen extends ConsumerWidget {
   const ClinicalDirectiveScreen({super.key});

@@ -1,17 +1,17 @@
+// SOFT-DELETED: Legacy batch results screen.
+// Superseded by the History Ledger and PDF Export flow.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/app_theme.dart';
-import '../../../shared/database_service.dart';
-import '../../global/application/ingestion_state_provider.dart';
+import '../application/clinical_result_provider.dart';
 
 class BatchResultsScreen extends ConsumerWidget {
   const BatchResultsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final resultsAsync = ref.watch(batchClinicalResultProvider);
-    final manifest = ref.watch(ingestionStateProvider).manifest;
+    final resultsAsync = ref.watch(clinicalResultProvider);
 
     return Scaffold(
       backgroundColor: HelixColors.backgroundLight,
@@ -33,8 +33,7 @@ class BatchResultsScreen extends ConsumerWidget {
             ),
             child: ElevatedButton.icon(
               onPressed: () {
-                ref.invalidate(ingestionStateProvider);
-                context.go('/');
+                context.go('/dashboard');
               },
               icon: const Icon(Icons.refresh),
               label: const Text('New Run'),
@@ -54,8 +53,8 @@ class BatchResultsScreen extends ConsumerWidget {
           child: CircularProgressIndicator(color: HelixColors.primary),
         ),
         error: (e, s) => Center(child: Text('Error: $e')),
-        data: (results) {
-          final List<ClinicalResult> itemsToShow = List.of(results);
+        data: (result) {
+          final List<ClinicalResult> itemsToShow = [result];
 
           if (itemsToShow.isEmpty) {
             return const Center(child: Text('No results available.'));
@@ -73,8 +72,7 @@ class BatchResultsScreen extends ConsumerWidget {
               itemCount: itemsToShow.length,
               itemBuilder: (context, index) {
                 final result = itemsToShow[index];
-                final mappedId =
-                    manifest[result.patientId] ?? "Patient ${result.patientId}";
+                final mappedId = "Patient ${result.patientId}";
 
                 final hasFindings =
                     result.pathogenIdentified.isNotEmpty &&

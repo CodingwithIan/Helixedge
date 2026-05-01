@@ -1,7 +1,34 @@
+// SOFT-DELETED: This file is part of the legacy clinical result pipeline.
+// It has been superseded by the BarcodeResult model in
+// pdf_export_service.dart and the SQLite-backed history_ledger_provider.dart.
+//
+// Retained for reference during backend IPC integration.
+// Do not import from production screens.
+
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/engine_service.dart';
-import '../../../shared/database_service.dart';
+
+/// Legacy ClinicalResult model — kept self-contained for compilation.
+class ClinicalResult {
+  final String patientId;
+  final String pathogenIdentified;
+  final List<String> amrResistanceProfiles;
+  final double confidenceScore;
+  final bool isComplete;
+  final String? statusMessage;
+  final String? jsonPayload;
+
+  ClinicalResult({
+    required this.patientId,
+    required this.pathogenIdentified,
+    required this.amrResistanceProfiles,
+    required this.confidenceScore,
+    this.isComplete = false,
+    this.statusMessage,
+    this.jsonPayload,
+  });
+}
 
 class ClinicalResultNotifier extends Notifier<AsyncValue<ClinicalResult>> {
   StreamSubscription? _subJSON;

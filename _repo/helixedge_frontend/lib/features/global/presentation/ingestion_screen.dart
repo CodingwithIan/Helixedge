@@ -1,10 +1,22 @@
+// SOFT-DELETED: Legacy ingestion screen.
+// Superseded by the Boot Gateway + Operational Dashboard flow.
+// This file is NOT reachable via the router but retained for reference.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../shared/app_theme.dart';
-import '../../../shared/database_service.dart';
 import '../application/ingestion_state_provider.dart';
+
+// Stub for the removed telemetryStreamProvider
+class _LegacyTelemetryStub {
+  final double cpuTemperature = 0;
+  final int memoryUsageMb = 0;
+  final double ssdIoThrouputMb = 0;
+  final bool isThrottling = false;
+}
+final telemetryStreamProvider =
+    StreamProvider<_LegacyTelemetryStub>((ref) => Stream.value(_LegacyTelemetryStub()));
 
 class HardwareConnectionNotifier extends Notifier<bool> {
   @override

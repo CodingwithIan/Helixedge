@@ -1,7 +1,14 @@
+// SOFT-DELETED: This file is part of the legacy pipeline progress pipeline.
+// It has been superseded by the OperationalTelemetry state machine
+// in operational_telemetry_provider.dart.
+//
+// Retained for reference during backend IPC integration.
+// Do not import from production screens.
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../shared/database_service.dart';
 import '../../../shared/engine_service.dart';
 import '../../global/application/ingestion_state_provider.dart';
+import 'clinical_result_provider.dart';
 
 enum PipelineStatus {
   readingSignal,
@@ -18,12 +25,6 @@ class PipelineNotifier extends Notifier<PipelineStatus> {
       previous,
       next,
     ) {
-      if (state == PipelineStatus.readingSignal ||
-          state == PipelineStatus.complete) {
-        // Only progress if we are in an intermediate state, depending on how this is designed.
-        // Actually, let's just trace forward.
-      }
-
       final result = next.value;
       if (result == null) return;
 

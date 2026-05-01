@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=HelixEdge
+Comment=Offline Multiplexed Genomic Surveillance System
+Exec=/opt/helixedge/helixedge_frontend
+Icon=helixedge
+Terminal=false
+Categories=Science;MedicalSoftware;Education;
+Keywords=genomics;sequencing;nanopore;amr;surveillance;pathogen;
+StartupNotify=true
+StartupWMClass=helixedge_frontend
