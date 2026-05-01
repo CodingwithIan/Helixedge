@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../shared/app_theme.dart';
 import '../application/boot_sequence_provider.dart';
+import '../../dashboard/application/operational_telemetry_provider.dart';
 
 // ---------------------------------------------------------------------------
 // Hexagon Logo Painter (unchanged from original)
@@ -249,6 +250,13 @@ class _BootScreenState extends ConsumerState<BootScreen> {
                       onPressed: (hwInfo.unlocksStart ||
                               hwInfo.triggersManualOverride)
                           ? () {
+                              // Persist the selected execution mode
+                              final mode = selectedMode == AppMode.triage
+                                  ? 'Triage'
+                                  : 'Lab';
+                              ref
+                                  .read(preRunIngestionProvider.notifier)
+                                  .setExecutionMode(mode);
                               context.go('/dashboard');
                             }
                           : null,
@@ -487,7 +495,7 @@ class _BootScreenState extends ConsumerState<BootScreen> {
   // Manual override file picker — restricted to /var/lib/helixedge/raw_signals/
   // =========================================================================
   Future<void> _onManualFileOverride(BuildContext context) async {
-    // Capture messenger before async gap to satisfy use_build_context_synchronously.
+    // Capture messenger and navigator before async gap.
     final messenger = ScaffoldMessenger.of(context);
 
     final result = await FilePicker.pickFiles(
@@ -500,12 +508,21 @@ class _BootScreenState extends ConsumerState<BootScreen> {
     if (result != null && result.files.isNotEmpty) {
       final filePath = result.files.single.path;
       if (filePath != null && mounted) {
-        // File selected — route through the normal clinical pipeline.
-        // In production this would feed the file path into the engine service.
+        // Store the override file path in pre-run state
+        ref
+            .read(preRunIngestionProvider.notifier)
+            .setPayloadFilePath(filePath);
+
+        // Transition hw state to ready so the launch button enables
+        ref
+            .read(hardwareTelemetryProvider.notifier)
+            .setHwState(HwState.hwStateReady);
+
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Manual override loaded: $filePath'),
+            content: Text('Manual override loaded: ${filePath.split('/').last}'),
             backgroundColor: HelixColors.primary,
+            duration: const Duration(seconds: 3),
           ),
         );
       }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,12 +12,16 @@ class PreRunIngestionState {
   final String operatorId;
   final int multiplexCount;
   final String? batchUuid;
+  final String executionMode; // 'Triage' or 'Lab'
+  final String? payloadFilePath; // Manual override file path (null = live stream)
 
   const PreRunIngestionState({
     this.clinicOriginId = '',
     this.operatorId = '',
     this.multiplexCount = 1,
     this.batchUuid,
+    this.executionMode = 'Triage',
+    this.payloadFilePath,
   });
 
   PreRunIngestionState copyWith({
@@ -24,14 +29,21 @@ class PreRunIngestionState {
     String? operatorId,
     int? multiplexCount,
     String? batchUuid,
+    String? executionMode,
+    String? payloadFilePath,
   }) {
     return PreRunIngestionState(
       clinicOriginId: clinicOriginId ?? this.clinicOriginId,
       operatorId: operatorId ?? this.operatorId,
       multiplexCount: multiplexCount ?? this.multiplexCount,
       batchUuid: batchUuid ?? this.batchUuid,
+      executionMode: executionMode ?? this.executionMode,
+      payloadFilePath: payloadFilePath ?? this.payloadFilePath,
     );
   }
+
+  /// Whether this run uses a manually uploaded file instead of live stream.
+  bool get isManualOverride => payloadFilePath != null;
 
   /// Validation: all required fields filled with length constraints.
   bool get isValid =>
@@ -57,6 +69,14 @@ class PreRunIngestionNotifier extends Notifier<PreRunIngestionState> {
 
   void setMultiplexCount(int value) {
     state = state.copyWith(multiplexCount: value.clamp(1, 24));
+  }
+
+  void setExecutionMode(String mode) {
+    state = state.copyWith(executionMode: mode);
+  }
+
+  void setPayloadFilePath(String? path) {
+    state = state.copyWith(payloadFilePath: path);
   }
 
   /// Generate a UUID v4 and persist it in state when the run is initiated.
@@ -121,11 +141,47 @@ class OperationalTelemetry {
     this.ssdCacheRemainingGb = 0.0,
   });
 
-  /// CPU Junction Temperature thermal threshold (spec: ≥ 85°C).
+  /// CPU Junction Temperature thermal threshold (spec: >= 85 deg C).
   static const int thermalWarningThreshold = 85;
 
-  /// Engine memory hard visual cap (spec: 2.5GB).
-  static const double memoryCapGb = 2.5;
+  /// Engine memory cap — dynamically computed from system RAM.
+  /// Falls back to 2.5GB if system query fails.
+  static double get memoryCapGb => _systemMemoryCapGb;
+  static double _systemMemoryCapGb = 2.5;
+
+  /// Query system total RAM and allocate 60% as engine ceiling.
+  /// This ensures O(n) memory scaling proportional to machine capacity.
+  static Future<void> initSystemMemoryCap() async {
+    try {
+      if (Platform.isLinux) {
+        // Read /proc/meminfo for total physical RAM
+        final memInfo = await File('/proc/meminfo').readAsString();
+        final match = RegExp(r'MemTotal:\s+(\d+)\s+kB').firstMatch(memInfo);
+        if (match != null) {
+          final totalKb = int.parse(match.group(1)!);
+          final totalGb = totalKb / (1024.0 * 1024.0);
+          // Allocate 60% of total RAM, floor at 1.0GB, ceiling at 16.0GB
+          _systemMemoryCapGb = (totalGb * 0.6).clamp(1.0, 16.0);
+        }
+      } else if (Platform.isWindows) {
+        // Use wmic to query total physical memory
+        final result = await Process.run(
+          'wmic', ['ComputerSystem', 'get', 'TotalPhysicalMemory'],
+          runInShell: true,
+        );
+        final lines = result.stdout.toString().trim().split('\n');
+        if (lines.length >= 2) {
+          final bytes = int.tryParse(lines.last.trim());
+          if (bytes != null) {
+            final totalGb = bytes / (1024.0 * 1024.0 * 1024.0);
+            _systemMemoryCapGb = (totalGb * 0.6).clamp(1.0, 16.0);
+          }
+        }
+      }
+    } catch (_) {
+      // Fallback: keep default 2.5GB
+    }
+  }
 
   bool get isCpuOverheating =>
       cpuCoreTemperature >= thermalWarningThreshold;
@@ -147,6 +203,7 @@ class OperationalTelemetryNotifier extends Notifier<OperationalTelemetry> {
   void _startSimulatedStream() {
     int elapsedSeconds = 0;
     int totalChunks = 0;
+    final memCap = OperationalTelemetry.memoryCapGb;
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       elapsedSeconds++;
@@ -154,8 +211,9 @@ class OperationalTelemetryNotifier extends Notifier<OperationalTelemetry> {
 
       final cpuTemp = 55 + _rng.nextInt(35); // 55-89 range
       final thermalActive = cpuTemp >= 85;
-      final memFootprint = 0.4 + (_rng.nextDouble() * 2.0); // 0.4–2.4 GB
-      final ramBuffer = 50.0 + (_rng.nextDouble() * 200.0); // 50–250 MB
+      // Dynamic memory footprint: scales up to the system-derived cap
+      final memFootprint = 0.4 + (_rng.nextDouble() * (memCap - 0.5));
+      final ramBuffer = 50.0 + (_rng.nextDouble() * 200.0); // 50-250 MB
       final ssdRemaining = 100.0 - (elapsedSeconds * 0.01); // Slowly decreasing
 
       state = OperationalTelemetry(
@@ -165,7 +223,7 @@ class OperationalTelemetryNotifier extends Notifier<OperationalTelemetry> {
         translocationSpeed: 250.0 + (_rng.nextDouble() * 200.0),
         cpuCoreTemperature: cpuTemp,
         thermalThrottleState: thermalActive,
-        ramAllocationActiveGb: memFootprint,
+        ramAllocationActiveGb: memFootprint.clamp(0.0, memCap),
         zramSwapUtilizationMb: ramBuffer,
         ssdCacheRemainingGb: ssdRemaining.clamp(0.0, 200.0),
       );

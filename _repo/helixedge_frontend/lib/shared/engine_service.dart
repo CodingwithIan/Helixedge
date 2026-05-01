@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'database_service.dart';
+import '../features/clinical/application/pdf_export_service.dart';
 
 class EngineService {
   Process? _activeProcess;
@@ -24,9 +26,18 @@ class EngineService {
   Stream<Map<String, dynamic>> get clinicalResultStream =>
       _clinicalResultController.stream;
 
+  /// Reference to the database service for persisting barcode results.
+  DatabaseService? _dbService;
+
+  /// Set the database service for result persistence.
+  void setDatabaseService(DatabaseService db) {
+    _dbService = db;
+  }
+
   Future<void> runEngine(
     String payload, {
     String executionProfile = "triage",
+    String? batchUuid,
   }) async {
     if (isRunning) {
       _outputController.add(
@@ -39,6 +50,9 @@ class EngineService {
     _outputController.add("[SYSTEM] Initializing HelixEdge Core Engine...");
     _outputController.add("[SYSTEM] Payload: $payload");
     _outputController.add("[SYSTEM] Execution Profile: $executionProfile");
+    if (batchUuid != null) {
+      _outputController.add("[SYSTEM] Batch UUID: $batchUuid");
+    }
 
     try {
       final executablePath = Platform.isWindows
@@ -48,7 +62,7 @@ class EngineService {
       final workingDir = Platform.isWindows
           ? '../helixedge_core'
           : '../helixedge_core';
-          
+
       final appDir = await getApplicationDocumentsDirectory();
       final String dbPath = p.join(appDir.path, 'helixedge_state.db');
 
@@ -70,7 +84,11 @@ class EngineService {
               try {
                 final Map<String, dynamic> jsonRow = jsonDecode(data.trim());
                 _clinicalResultController.add(jsonRow);
+
+                // Persist barcode result to SQLite for PDF generation
+                _persistBarcodeResult(jsonRow, batchUuid);
               } catch (e) {
+                // JSON parse failed — non-fatal, skip this line
               }
             }
           });
@@ -91,6 +109,7 @@ class EngineService {
       _outputLog.add("[SYSTEM ERROR] Failed to start engine: $e");
       _outputController.add("[SYSTEM ERROR] Failed to start engine: $e");
 
+      // Simulator fallback — when the Rust binary is not available
       for (int i = 0; i < 5; i++) {
         await Future.delayed(const Duration(seconds: 1));
         _outputController.add("[SIMULATOR] Processing block $i...");
@@ -103,14 +122,57 @@ class EngineService {
     }
   }
 
+  /// Persist a JSON barcode result row to the SQLite barcode_results table.
+  Future<void> _persistBarcodeResult(
+    Map<String, dynamic> json,
+    String? batchUuid,
+  ) async {
+    if (_dbService == null || batchUuid == null) return;
+    try {
+      final barcodeId = json['patient_read_id'] as String? ?? 'UNKNOWN';
+      final pathogen = json['pathogen_identified'] as String? ?? 'None';
+      final confidence = (json['alignment_score'] as num?)?.toDouble() ?? 0.0;
+      final amrProfile = json['amr_resistance_profile'] as String? ?? 'Wildtype';
+      final isPositive = pathogen != 'None' &&
+          pathogen != 'None Detected' &&
+          pathogen.isNotEmpty;
+
+      final result = BarcodeResult(
+        barcodeIdentifier: barcodeId,
+        primaryPathogenName: pathogen,
+        isPositive: isPositive,
+        pathogenConfidencePct: confidence,
+        amrMarkersArray: [
+          AmrEntry(
+            name: amrProfile,
+            isCritical: amrProfile != 'Wildtype',
+          ),
+        ],
+        clinicalDirectiveText: isPositive
+            ? 'Pathogen detected. Refer to treatment protocol.'
+            : 'No pathogen detected. Sample sterile.',
+        averageReadDepth: (json['read_depth'] as num?)?.toInt() ?? 0,
+      );
+
+      await _dbService!.insertBarcodeResults(batchUuid, [result]);
+    } catch (_) {
+      // Non-fatal — log but don't crash the engine
+    }
+  }
+
   void dispose() {
     _activeProcess?.kill();
     _outputController.close();
+    _clinicalResultController.close();
   }
 }
 
 final engineServiceProvider = Provider<EngineService>((ref) {
   final service = EngineService();
+  // Wire the database service for result persistence
+  final dbService = ref.watch(databaseServiceProvider);
+  service.setDatabaseService(dbService);
   ref.onDispose(() => service.dispose());
   return service;
 });
+

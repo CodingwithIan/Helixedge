@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/app_theme.dart';
 import '../../../shared/database_service.dart';
+import '../../../shared/engine_service.dart';
 import '../../global/application/boot_sequence_provider.dart';
 import '../../clinical/application/pdf_export_service.dart';
 import '../../clinical/application/history_ledger_provider.dart';
@@ -25,7 +26,6 @@ class _OperationalDashboardScreenState
   final _operatorController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   DateTime? _runStartTime;
-  final String _executionMode = 'Triage';
 
   @override
   void dispose() {
@@ -75,16 +75,17 @@ class _OperationalDashboardScreenState
     final dbService = ref.read(databaseServiceProvider);
     final now = DateTime.now();
     final batchUuid = preRun.batchUuid ?? 'UNKNOWN';
+    final executionMode = preRun.executionMode;
 
     // Map execution mode to spec string
     final String executionModeString;
-    switch (_executionMode) {
+    switch (executionMode) {
       case 'Triage':
         executionModeString = 'Triage Mode (Rapid/Finite)';
       case 'Lab':
         executionModeString = 'Lab Mode (Exhaustive/Parallel)';
       default:
-        executionModeString = _executionMode;
+        executionModeString = executionMode;
     }
 
     // 1. Fetch barcode results from the SQLite database
@@ -121,7 +122,7 @@ class _OperationalDashboardScreenState
         totalSamples: preRun.multiplexCount,
         totalPathogensFlagged: positiveCount,
         amrAlertCount: criticalCount,
-        runMode: _executionMode,
+        runMode: executionMode,
         runCompletionState: 'Completed',
         clinicOriginId: preRun.clinicOriginId,
         operatorId: preRun.operatorId,
@@ -1033,6 +1034,9 @@ class _OperationalDashboardScreenState
                 ref
                     .read(hardwareTelemetryProvider.notifier)
                     .setHwState(HwState.hwStateActive);
+
+                // Invoke the Rust engine with the correct payload and profile
+                _startEngine();
               }
             },
             style: ElevatedButton.styleFrom(
@@ -1044,6 +1048,36 @@ class _OperationalDashboardScreenState
         ],
       ),
     );
+  }
+
+  // ==========================================================================
+  // Engine Invocation — starts the Rust backend with the correct payload
+  // ==========================================================================
+  Future<void> _startEngine() async {
+    final engine = ref.read(engineServiceProvider);
+    final preRun = ref.read(preRunIngestionProvider);
+    final profile = preRun.executionMode.toLowerCase(); // 'triage' or 'lab'
+
+    // Determine payload: manual file override or default live stream path
+    final payload = preRun.payloadFilePath ??
+        'data/raw_signal/live_stream.pod5';
+
+    // Run engine in background — it will write barcode_results to SQLite
+    // When the process completes, transition hw state to completed
+    engine.runEngine(
+      payload,
+      executionProfile: profile,
+      batchUuid: preRun.batchUuid,
+    ).then((_) {
+      if (mounted) {
+        final hwState = ref.read(hardwareTelemetryProvider);
+        if (hwState == HwState.hwStateActive) {
+          ref
+              .read(hardwareTelemetryProvider.notifier)
+              .setHwState(HwState.hwStateCompleted);
+        }
+      }
+    });
   }
 
   // ==========================================================================
