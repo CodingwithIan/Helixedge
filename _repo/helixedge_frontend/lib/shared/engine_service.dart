@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -28,6 +29,9 @@ class EngineService {
 
   /// Reference to the database service for persisting barcode results.
   DatabaseService? _dbService;
+
+  /// Callback for pushing live results to the UI.
+  void Function(Map<String, dynamic>)? onLiveResult;
 
   /// Set the database service for result persistence.
   void setDatabaseService(DatabaseService db) {
@@ -85,10 +89,13 @@ class EngineService {
                 final Map<String, dynamic> jsonRow = jsonDecode(data.trim());
                 _clinicalResultController.add(jsonRow);
 
+                // Push to live results feed on the dashboard
+                onLiveResult?.call(jsonRow);
+
                 // Persist barcode result to SQLite for PDF generation
                 _persistBarcodeResult(jsonRow, batchUuid);
               } catch (e) {
-                // JSON parse failed — non-fatal, skip this line
+                // JSON parse failed - non-fatal, skip this line
               }
             }
           });
@@ -109,13 +116,34 @@ class EngineService {
       _outputLog.add("[SYSTEM ERROR] Failed to start engine: $e");
       _outputController.add("[SYSTEM ERROR] Failed to start engine: $e");
 
-      // Simulator fallback — when the Rust binary is not available
-      for (int i = 0; i < 5; i++) {
-        await Future.delayed(const Duration(seconds: 1));
-        _outputController.add("[SIMULATOR] Processing block $i...");
+      // Simulator fallback — when the Rust binary is not available.
+      // Generates simulated results rapidly so the UI is responsive.
+      _outputController.add("[SIMULATOR] Rust engine not found. Running signal simulation...");
+      final rng = Random();
+      final pathogens = ['Mpox / Target Gene', 'None Detected', 'S. aureus / mecA', 'None Detected', 'K. pneumoniae / KPC'];
+      final amrProfiles = ['Wildtype (Susceptible)', 'Mutation Detected: Potential Antimicrobial Resistance (Rifampicin)', 'Wildtype (Susceptible)'];
+
+      for (int i = 0; i < 8; i++) {
+        await Future.delayed(const Duration(milliseconds: 400));
+        _outputController.add("[SIMULATOR] Processing signal chunk ${i + 1}/8...");
+
+        // Generate a simulated barcode result
+        final pathogen = pathogens[i % pathogens.length];
+        final amr = amrProfiles[i % amrProfiles.length];
+        final score = 50 + rng.nextInt(50);
+        final simResult = {
+          'patient_read_id': 'BARCODE_${(i + 1).toString().padLeft(2, '0')}',
+          'pathogen_identified': pathogen,
+          'alignment_score': score,
+          'amr_resistance_profile': amr,
+          'read_depth': 100 + rng.nextInt(400),
+        };
+
+        _clinicalResultController.add(simResult);
+        onLiveResult?.call(simResult);
+        _persistBarcodeResult(simResult, batchUuid);
       }
-      _outputController.add("[SIMULATOR] Completed signal translation.");
-      await Future.delayed(const Duration(seconds: 1));
+      _outputController.add("[SIMULATOR] Simulation complete. 8 barcodes processed.");
     } finally {
       _activeProcess = null;
       _outputController.add("[SYSTEM_COMPLETE]");

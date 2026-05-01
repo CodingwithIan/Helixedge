@@ -56,6 +56,7 @@ HelixEdge is a clinical-grade, edge-deployed genomic analysis platform designed 
   4. Streams stdout JSON rows → parses → writes `BarcodeResult` objects to SQLite `barcode_results` table
   5. When the engine process exits, transitions to `hw_state_completed`
 - **Active Run Dashboard**: Displays real-time telemetry (CPU temperature, RAM allocation, chunks processed, reads/min, translocation speed, SSD cache, thermal throttle state).
+- **Live Barcode Results Feed**: As the engine processes each barcode, results appear in a real-time table on the dashboard showing Read ID, Pathogen, Alignment Score, AMR Profile, and POS/NEG status. The most recent 12 results are displayed with newest first, color-coded by severity (crimson for positives, emerald for negatives).
 
 ### 3. Dynamic Memory Allocation
 - At application startup, `OperationalTelemetry.initSystemMemoryCap()` queries the host machine's total physical RAM:
@@ -205,8 +206,10 @@ packaging\windows\build_windows.bat
 | Auto-detect → fallback flow | ✅ Sequencer probe → manual file override |
 | Engine invocation | ✅ Rust IPC with batch UUID bridging |
 | Dynamic memory allocation | ✅ System RAM query, 60% ceiling |
+| Live barcode results | ✅ Real-time dashboard feed during runs |
 | PDF generation | ✅ ASCII-safe, file export + print spool |
 | SQLite persistence | ✅ batch_runs + barcode_results CRUD |
+| Rust backend optimized | ✅ JSON field extraction, no hardcoded values |
 
 ---
 

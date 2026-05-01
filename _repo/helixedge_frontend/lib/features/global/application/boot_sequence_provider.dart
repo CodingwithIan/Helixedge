@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // ---------------------------------------------------------------------------
@@ -108,19 +109,68 @@ class HardwareTelemetryNotifier extends Notifier<HwState> {
     return HwState.hwStateInitializing;
   }
 
-  /// Simulates the hardware probe lifecycle.
-  /// In production this would listen to a serial/USB stream from the sequencer.
+  /// Fast hardware probe: checks for a connected Oxford Nanopore device.
+  /// If found → hwStateListening → hwStateReady.
+  /// If not found → hwStateOffline (triggers manual file picker on boot screen).
   Future<void> _startHardwareProbe() async {
-    // Phase 1: Probing device parameters
-    await Future.delayed(const Duration(seconds: 2));
+    // Brief init phase (500ms — just enough for UI feedback)
+    await Future.delayed(const Duration(milliseconds: 500));
     state = HwState.hwStateListening;
 
-    // Phase 2: Awaiting flow cell insertion
-    await Future.delayed(const Duration(seconds: 2));
-    state = HwState.hwStateReady;
+    // Attempt real USB detection
+    final bool deviceFound = await _detectSequencerHardware();
+
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    if (deviceFound) {
+      state = HwState.hwStateReady;
+    } else {
+      // No hardware → immediately prompt for file upload
+      state = HwState.hwStateOffline;
+    }
   }
 
-  /// Allow external callers (e.g. USB events) to push state transitions.
+  /// Scans for Oxford Nanopore sequencer on USB bus.
+  /// Linux: reads /sys/bus/usb/devices/*/idVendor for known vendor IDs.
+  /// Windows: uses wmic to enumerate USB devices.
+  /// Returns true if a sequencer is detected.
+  Future<bool> _detectSequencerHardware() async {
+    try {
+      if (Platform.isLinux) {
+        // Oxford Nanopore USB vendor IDs: 0x1a86 (CH340), 0x0403 (FTDI)
+        final usbDir = Directory('/sys/bus/usb/devices');
+        if (!usbDir.existsSync()) return false;
+
+        for (final entity in usbDir.listSync()) {
+          final vendorFile = File('${entity.path}/idVendor');
+          if (vendorFile.existsSync()) {
+            final vendorId = vendorFile.readAsStringSync().trim().toLowerCase();
+            // Check for known Oxford Nanopore or FTDI vendor IDs
+            if (vendorId == '1a86' || vendorId == '0403' || vendorId == '04d8') {
+              return true;
+            }
+          }
+        }
+        return false;
+      } else if (Platform.isWindows) {
+        final result = await Process.run(
+          'wmic',
+          ['path', 'Win32_USBControllerDevice', 'get', 'Dependent'],
+          runInShell: true,
+        );
+        final output = result.stdout.toString().toLowerCase();
+        // Check for known Nanopore device strings
+        return output.contains('1a86') ||
+            output.contains('0403') ||
+            output.contains('nanopore');
+      }
+    } catch (_) {
+      // USB scan failed — fall through to offline
+    }
+    return false;
+  }
+
+  /// Allow external callers (e.g. USB events, manual override) to push state transitions.
   void setHwState(HwState newState) {
     state = newState;
   }

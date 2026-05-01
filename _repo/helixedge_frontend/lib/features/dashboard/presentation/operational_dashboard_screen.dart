@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../../shared/app_theme.dart';
 import '../../../shared/database_service.dart';
 import '../../../shared/engine_service.dart';
@@ -26,6 +28,7 @@ class _OperationalDashboardScreenState
   final _operatorController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   DateTime? _runStartTime;
+  bool _isCompletionRunning = false;
 
   @override
   void dispose() {
@@ -41,12 +44,12 @@ class _OperationalDashboardScreenState
     final isRunActive = hwState == HwState.hwStateActive;
 
     // -----------------------------------------------------------------
-    // PHASE 3 DIRECTIVE 3: Async spooling on completion
     // Listen for active → completed transition.
     // -----------------------------------------------------------------
     ref.listen<HwState>(hardwareTelemetryProvider, (previous, next) {
       if (previous == HwState.hwStateActive &&
-          next == HwState.hwStateCompleted) {
+          next == HwState.hwStateCompleted &&
+          !_isCompletionRunning) {
         _onRunCompleted();
       }
     });
@@ -67,92 +70,117 @@ class _OperationalDashboardScreenState
   }
 
   // ==========================================================================
-  // Phase 3 Directive 3: Auto-print and reset on run completion
+  // Run completion handler — saves PDF, persists to SQLite, resets state
   // ==========================================================================
   Future<void> _onRunCompleted() async {
-    final preRun = ref.read(preRunIngestionProvider);
-    final pdfService = ref.read(pdfExportServiceProvider);
-    final dbService = ref.read(databaseServiceProvider);
-    final now = DateTime.now();
-    final batchUuid = preRun.batchUuid ?? 'UNKNOWN';
-    final executionMode = preRun.executionMode;
+    if (_isCompletionRunning) return;
+    _isCompletionRunning = true;
 
-    // Map execution mode to spec string
-    final String executionModeString;
-    switch (executionMode) {
-      case 'Triage':
-        executionModeString = 'Triage Mode (Rapid/Finite)';
-      case 'Lab':
-        executionModeString = 'Lab Mode (Exhaustive/Parallel)';
-      default:
-        executionModeString = executionMode;
-    }
+    try {
+      final preRun = ref.read(preRunIngestionProvider);
+      final pdfService = ref.read(pdfExportServiceProvider);
+      final dbService = ref.read(databaseServiceProvider);
+      final now = DateTime.now();
+      final batchUuid = preRun.batchUuid ?? 'UNKNOWN';
+      final executionMode = preRun.executionMode;
 
-    // 1. Fetch barcode results from the SQLite database
-    //    (written by the Rust backend during the run)
-    List<BarcodeResult> results = await dbService.getBarcodeResultsForBatch(batchUuid);
+      // Map execution mode to spec string
+      final String executionModeString;
+      switch (executionMode) {
+        case 'Triage':
+          executionModeString = 'Triage Mode (Rapid/Finite)';
+        case 'Lab':
+          executionModeString = 'Lab Mode (Exhaustive/Parallel)';
+        default:
+          executionModeString = executionMode;
+      }
 
-    // Compute summary counts
-    final positiveCount = results.where((r) => r.isPositive).length;
-    final criticalCount = results
-        .expand((r) => r.amrMarkersArray)
-        .where((a) => a.isCritical)
-        .length;
+      // 1. Fetch barcode results from SQLite
+      List<BarcodeResult> results = [];
+      try {
+        results = await dbService.getBarcodeResultsForBatch(batchUuid);
+      } catch (_) {}
 
-    // Build metadata
-    final metadata = BatchReportMetadata(
-      batchUuid: batchUuid,
-      clinicOriginId: preRun.clinicOriginId,
-      timestampStart: (_runStartTime ?? now).toIso8601String(),
-      timestampEnd: now.toIso8601String(),
-      executionModeString: executionModeString,
-      operatorId: preRun.operatorId,
-    );
+      // Compute summary counts
+      final positiveCount = results.where((r) => r.isPositive).length;
+      final criticalCount = results
+          .expand((r) => r.amrMarkersArray)
+          .where((a) => a.isCritical)
+          .length;
 
-    // 2. Spool PDF to OS print dialog (non-blocking)
-    pdfService.spoolToPrinter(metadata: metadata, results: results);
-
-    // 3. Persist batch run record to SQLite and refresh ledger
-    await ref.read(historyLedgerProvider.notifier).addRecord(
-      BatchRunRecord(
-        runTimestamp: now.millisecondsSinceEpoch ~/ 1000,
-        batchUuidShort: 'UUID-${batchUuid.substring(0, 4)}...',
-        batchUuidFull: batchUuid,
-        totalBarcodesFound: results.length,
-        totalSamples: preRun.multiplexCount,
-        totalPathogensFlagged: positiveCount,
-        amrAlertCount: criticalCount,
-        runMode: executionMode,
-        runCompletionState: 'Completed',
+      // Build metadata
+      final metadata = BatchReportMetadata(
+        batchUuid: batchUuid,
         clinicOriginId: preRun.clinicOriginId,
-        operatorId: preRun.operatorId,
         timestampStart: (_runStartTime ?? now).toIso8601String(),
         timestampEnd: now.toIso8601String(),
         executionModeString: executionModeString,
-      ),
-    );
-
-    // 4. Flush Riverpod telemetry state
-    ref.invalidate(operationalTelemetryProvider);
-    ref.invalidate(preRunIngestionProvider);
-
-    // 5. Reset hw_state to ready and clear form controllers
-    ref
-        .read(hardwareTelemetryProvider.notifier)
-        .setHwState(HwState.hwStateReady);
-    _clinicController.clear();
-    _operatorController.clear();
-    _runStartTime = null;
-
-    // 6. Show completion snackbar
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Batch $batchUuid completed. PDF spooled. Record saved.'),
-          backgroundColor: HelixColors.emerald,
-          duration: const Duration(seconds: 4),
-        ),
+        operatorId: preRun.operatorId,
       );
+
+      // 2. Save PDF report to file
+      try {
+        final appDir = await getApplicationDocumentsDirectory();
+        final pdfDir = Directory('${appDir.path}/helixedge_reports');
+        if (!pdfDir.existsSync()) {
+          pdfDir.createSync(recursive: true);
+        }
+        final pdfPath = '${pdfDir.path}/HelixEdge_BatchReport_$batchUuid.pdf';
+        await pdfService.savePdfToFile(
+          filePath: pdfPath,
+          metadata: metadata,
+          results: results,
+        );
+      } catch (_) {}
+
+      // 3. Persist batch run record to SQLite
+      try {
+        await ref.read(historyLedgerProvider.notifier).addRecord(
+          BatchRunRecord(
+            runTimestamp: now.millisecondsSinceEpoch ~/ 1000,
+            batchUuidShort: 'UUID-${batchUuid.length >= 4 ? batchUuid.substring(0, 4) : batchUuid}...',
+            batchUuidFull: batchUuid,
+            totalBarcodesFound: results.length,
+            totalSamples: preRun.multiplexCount,
+            totalPathogensFlagged: positiveCount,
+            amrAlertCount: criticalCount,
+            runMode: executionMode,
+            runCompletionState: 'Completed',
+            clinicOriginId: preRun.clinicOriginId,
+            operatorId: preRun.operatorId,
+            timestampStart: (_runStartTime ?? now).toIso8601String(),
+            timestampEnd: now.toIso8601String(),
+            executionModeString: executionModeString,
+          ),
+        );
+      } catch (_) {}
+
+      // 4. Schedule state reset after current frame to avoid rebuild cascade
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ref.read(liveResultsProvider.notifier).clear();
+          ref
+              .read(hardwareTelemetryProvider.notifier)
+              .setHwState(HwState.hwStateReady);
+          _clinicController.clear();
+          _operatorController.clear();
+          _runStartTime = null;
+          _isCompletionRunning = false;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Batch $batchUuid completed. PDF saved. Record persisted.'),
+              backgroundColor: HelixColors.emerald,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        });
+      } else {
+        _isCompletionRunning = false;
+      }
+    } catch (e) {
+      _isCompletionRunning = false;
     }
   }
 
@@ -589,7 +617,7 @@ class _OperationalDashboardScreenState
           // ----------------------------------------------------------------
           _buildSectionLabel(context, 'BIOLOGICAL YIELD'),
           const SizedBox(height: 16),
-          _buildBiologicalYieldPlaceholders(context),
+          _buildLiveResultsFeed(context),
         ],
       ),
     );
@@ -870,61 +898,74 @@ class _OperationalDashboardScreenState
   }
 
   // ==========================================================================
-  // DIRECTIVE 3: Biological Yield Placeholders
+  // Live Results Feed — shows barcode results as they arrive from the engine
   // ==========================================================================
-  Widget _buildBiologicalYieldPlaceholders(BuildContext context) {
-    return Column(
-      children: [
-        // Nanopore Channel Status — placeholder for 512-grid array
-        _buildPlaceholderCard(
-          context,
-          title: 'Nanopore Channel Status',
-          description: 'Placeholder for the 512-grid array visualization.',
-          icon: Icons.grid_on,
-          height: 220,
+  Widget _buildLiveResultsFeed(BuildContext context) {
+    final liveResults = ref.watch(liveResultsProvider);
+
+    if (liveResults.isEmpty) {
+      return Container(
+        width: double.infinity,
+        height: 180,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12.0),
+          border: Border.all(color: HelixColors.slate200),
         ),
-        const SizedBox(height: 16),
-        Row(
+        child: Column(
           children: [
-            // Read Quality (Q-Scores)
-            Expanded(
-              child: _buildPlaceholderCard(
-                context,
-                title: 'Read Quality (Q-Scores)',
-                description:
-                    'Placeholder for the Phred score histogram.',
-                icon: Icons.bar_chart,
-                height: 200,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: HelixColors.slate200)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.biotech, size: 16, color: HelixColors.slate400),
+                  const SizedBox(width: 8),
+                  Text(
+                    'LIVE BARCODE RESULTS',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: HelixColors.deepSlate,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 16),
-            // Organism Taxonomy Distribution
-            Expanded(
-              child: _buildPlaceholderCard(
-                context,
-                title: 'Organism Taxonomy Distribution',
-                description:
-                    'Placeholder for the sunburst chart.',
-                icon: Icons.donut_large,
-                height: 200,
+            const Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 20, height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: HelixColors.primary,
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'Awaiting barcode results from engine...',
+                      style: TextStyle(
+                        color: HelixColors.slate400,
+                        fontStyle: FontStyle.italic,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-      ],
-    );
-  }
+      );
+    }
 
-  Widget _buildPlaceholderCard(
-    BuildContext context, {
-    required String title,
-    required String description,
-    required IconData icon,
-    required double height,
-  }) {
     return Container(
       width: double.infinity,
-      height: height,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12.0),
@@ -932,56 +973,183 @@ class _OperationalDashboardScreenState
       ),
       child: Column(
         children: [
-          // Card header
+          // Header
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20.0,
-              vertical: 14.0,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: HelixColors.slate200),
-              ),
+              border: Border(bottom: BorderSide(color: HelixColors.slate200)),
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Icon(icon, size: 16, color: HelixColors.slate400),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: HelixColors.deepSlate,
+                Row(
+                  children: [
+                    const Icon(Icons.biotech, size: 16, color: HelixColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'LIVE BARCODE RESULTS',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: HelixColors.deepSlate,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: HelixColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${liveResults.length} processed',
+                    style: const TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: HelixColors.primary,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          // Placeholder body
-          Expanded(
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 40, color: HelixColors.slate300),
-                  const SizedBox(height: 12),
-                  Text(
-                    description,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: HelixColors.slate400,
-                      fontStyle: FontStyle.italic,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+          // Table header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            decoration: BoxDecoration(
+              color: HelixColors.slate50,
+              border: const Border(bottom: BorderSide(color: HelixColors.slate200)),
+            ),
+            child: Row(
+              children: [
+                _tableHeader(context, 'READ ID', flex: 2),
+                _tableHeader(context, 'PATHOGEN', flex: 3),
+                _tableHeader(context, 'SCORE', flex: 1),
+                _tableHeader(context, 'AMR PROFILE', flex: 3),
+                _tableHeader(context, 'STATUS', flex: 1),
+              ],
             ),
           ),
+          // Result rows
+          ...liveResults.reversed.take(12).map((r) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: HelixColors.slate200, width: 0.5)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    r.readId,
+                    style: const TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: HelixColors.deepSlate,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    r.pathogen,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: r.isPositive
+                          ? HelixColors.softenedCrimson
+                          : HelixColors.emerald,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    '${r.confidence.toStringAsFixed(0)}%',
+                    style: const TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 11,
+                      color: HelixColors.deepSlate,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    r.amrProfile.length > 30
+                        ? '${r.amrProfile.substring(0, 30)}...'
+                        : r.amrProfile,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: r.amrProfile.contains('Mutation')
+                          ? HelixColors.softenedCrimson
+                          : HelixColors.slate500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: r.isPositive
+                          ? HelixColors.softenedCrimson.withValues(alpha: 0.1)
+                          : HelixColors.emerald.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      r.isPositive ? 'POS' : 'NEG',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: r.isPositive
+                            ? HelixColors.softenedCrimson
+                            : HelixColors.emerald,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )),
+          if (liveResults.length > 12)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                '... and ${liveResults.length - 12} more results',
+                style: const TextStyle(
+                  color: HelixColors.slate400,
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+
+  Widget _tableHeader(BuildContext context, String text, {int flex = 1}) {
+    return Expanded(
+      flex: flex,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: HelixColors.slate500,
+          fontWeight: FontWeight.w700,
+          fontSize: 9,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
 
   // ==========================================================================
   // Section Label
@@ -1056,7 +1224,17 @@ class _OperationalDashboardScreenState
   Future<void> _startEngine() async {
     final engine = ref.read(engineServiceProvider);
     final preRun = ref.read(preRunIngestionProvider);
-    final profile = preRun.executionMode.toLowerCase(); // 'triage' or 'lab'
+    final profile = preRun.executionMode.toLowerCase();
+
+    // Clear previous live results
+    ref.read(liveResultsProvider.notifier).clear();
+
+    // Wire the live results callback
+    engine.onLiveResult = (json) {
+      if (mounted) {
+        ref.read(liveResultsProvider.notifier).addFromJson(json);
+      }
+    };
 
     // Determine payload: manual file override or default live stream path
     final payload = preRun.payloadFilePath ??

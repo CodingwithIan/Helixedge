@@ -169,10 +169,50 @@ fn main() {
     });
 
     let consumer = thread::spawn(move || {
-        for (json, kmer_hits, total_reads) in rx_db {
+        for (json, kmer_hits, _total_reads) in rx_db {
             let _ = db.update_status(&format!("K-mer match! (total: {})", kmer_hits), false);
             println!("{}", json);
-            let _ = db.insert_clinical_result("P_UNKNOWN", &json, "Mpox", "AMR_1, AMR_2", 95.0);
+
+            // Extract pathogen and AMR from the JSON payload for DB persistence
+            let pathogen = if json.contains("pathogen_identified") {
+                json.split("\"pathogen_identified\":\"")
+                    .nth(1)
+                    .and_then(|s| s.split('"').next())
+                    .unwrap_or("Unknown")
+            } else {
+                "Unknown"
+            };
+
+            let amr = if json.contains("amr_resistance_profile") {
+                json.split("\"amr_resistance_profile\":\"")
+                    .nth(1)
+                    .and_then(|s| s.split('"').next())
+                    .unwrap_or("Wildtype")
+            } else {
+                "Wildtype"
+            };
+
+            let score = if json.contains("alignment_score") {
+                json.split("\"alignment_score\":")
+                    .nth(1)
+                    .and_then(|s| s.split(',').next())
+                    .and_then(|s| s.trim().parse::<f64>().ok())
+                    .unwrap_or(0.0)
+            } else {
+                0.0
+            };
+
+            let read_id = if json.contains("patient_read_id") {
+                json.split("\"patient_read_id\":\"")
+                    .nth(1)
+                    .and_then(|s| s.split('"').next())
+                    .unwrap_or("UNKNOWN")
+            } else {
+                "UNKNOWN"
+            };
+
+            let _ = db.insert_clinical_result(read_id, &json, pathogen, amr, score);
+
             if execution_profile == "triage" && kmer_hits >= 5 {
                 let _ = db.update_status("Triage thresholds met. Terminating early.", false);
                 break;

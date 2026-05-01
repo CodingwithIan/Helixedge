@@ -260,3 +260,68 @@ String _generateUuidV4() {
       '${hex(bytes[8])}${hex(bytes[9])}-'
       '${hex(bytes[10])}${hex(bytes[11])}${hex(bytes[12])}${hex(bytes[13])}${hex(bytes[14])}${hex(bytes[15])}';
 }
+
+// ---------------------------------------------------------------------------
+// Live Results Feed — real-time barcode results during an active run
+// ---------------------------------------------------------------------------
+
+/// A single live result entry displayed on the dashboard during a run.
+class LiveResultEntry {
+  final String readId;
+  final String pathogen;
+  final double confidence;
+  final String amrProfile;
+  final bool isPositive;
+  final DateTime timestamp;
+
+  const LiveResultEntry({
+    required this.readId,
+    required this.pathogen,
+    required this.confidence,
+    required this.amrProfile,
+    required this.isPositive,
+    required this.timestamp,
+  });
+}
+
+class LiveResultsNotifier extends Notifier<List<LiveResultEntry>> {
+  @override
+  List<LiveResultEntry> build() => [];
+
+  /// Push a new result from the engine stream.
+  void addResult(LiveResultEntry entry) {
+    state = [...state, entry];
+  }
+
+  /// Parse a JSON map from the engine and add it as a live result.
+  void addFromJson(Map<String, dynamic> json) {
+    final readId = json['patient_read_id'] as String? ?? 'UNKNOWN';
+    final pathogen = json['pathogen_identified'] as String? ?? 'None';
+    final confidence = (json['alignment_score'] as num?)?.toDouble() ?? 0.0;
+    final amrProfile =
+        json['amr_resistance_profile'] as String? ?? 'Wildtype';
+    final isPositive = pathogen != 'None' &&
+        pathogen != 'None Detected' &&
+        pathogen.isNotEmpty;
+
+    addResult(LiveResultEntry(
+      readId: readId,
+      pathogen: pathogen,
+      confidence: confidence,
+      amrProfile: amrProfile,
+      isPositive: isPositive,
+      timestamp: DateTime.now(),
+    ));
+  }
+
+  /// Clear all results (called between runs).
+  void clear() {
+    state = [];
+  }
+}
+
+final liveResultsProvider =
+    NotifierProvider<LiveResultsNotifier, List<LiveResultEntry>>(() {
+  return LiveResultsNotifier();
+});
+
