@@ -169,6 +169,122 @@ graph LR
 
 ---
 
+## Flutter Frontend (UI Layer)
+
+The clinical interface is a desktop-native Flutter application targeting Linux (primary) and Windows (secondary). It provides two operational modes and a complete lifecycle from boot through sequencing to PDF export.
+
+### Screen Flow
+
+```mermaid
+graph LR
+    BOOT["Boot Screen\n800ms hardware probe\nUSB device detection"]
+    DASH["Dashboard\nPre-run form\nClinical metadata"]
+    ACTIVE["Active Run\nLive telemetry\nReal-time results"]
+    RESULTS["Results Screen\nSummary stats\nFull barcode table"]
+    PDF["PDF Export\nSave As / Quick Save\nLogo-branded report"]
+    HISTORY["History Ledger\nBatch run archive\nReprint reports"]
+
+    BOOT -->|"HW Ready / File Override"| DASH
+    DASH -->|"Initiate Sequencing"| ACTIVE
+    ACTIVE -->|"Engine Complete"| RESULTS
+    RESULTS -->|"Save PDF As..."| PDF
+    RESULTS -->|"View History"| HISTORY
+    RESULTS -->|"Start New Run"| DASH
+    HISTORY -->|"Dashboard"| DASH
+
+    style BOOT fill:#1E293B,color:#F8FAFC,stroke:#0D9488
+    style DASH fill:#0F3D38,color:#F8FAFC,stroke:#0D9488
+    style ACTIVE fill:#0F3D38,color:#F8FAFC,stroke:#10B981
+    style RESULTS fill:#0D9488,color:#F8FAFC,stroke:#10B981
+    style PDF fill:#10B981,color:#F8FAFC,stroke:#10B981
+    style HISTORY fill:#1E293B,color:#F8FAFC,stroke:#0D9488
+```
+
+### Screens
+
+| Screen | Purpose |
+|--------|---------|
+| **Boot Screen** | Fast USB probe (800ms). Detects Oxford Nanopore sequencer via vendor ID scan. If offline → prompts `.pod5` file picker |
+| **Operational Dashboard** | Pre-run form (Clinic ID, Operator, Mode, Multiplex count). Live telemetry during active runs (CPU temp, RAM, SSD, read throughput) |
+| **Results Screen** | Post-sequencing summary: total barcodes, pathogens detected, negative/clean, critical AMR. Full results table with color-coded POS/NEG rows |
+| **PDF Export** | "Save As..." (filename dialog + directory picker) or "Quick Save" to `~/Documents/helixedge_reports/`. Logo-branded A4 report |
+| **History Ledger** | Archived batch runs with reprint capability. Searchable/filterable by date, mode, clinic |
+| **Ingestion Screen** | Data ingestion monitoring with daemon log output |
+
+### Execution Modes
+
+| Mode | Use Case | Behavior |
+|------|----------|----------|
+| **Triage** | Point-of-care rapid decision | Finite read set, Red Card directives, fast completion |
+| **Lab** | Research / surveillance | Exhaustive parallel analysis, full QC histograms, K-mer counts |
+
+### Build & Run (Development)
+
+```bash
+cd _repo/helixedge_frontend
+
+# Install dependencies
+flutter pub get
+
+# Run on Linux desktop
+flutter run -d linux
+
+# Run on Windows desktop
+flutter run -d windows
+```
+
+### Build & Package (Production)
+
+#### Linux (.deb + portable .tar.gz)
+```bash
+chmod +x packaging/linux/build_linux.sh
+./packaging/linux/build_linux.sh
+
+# Outputs:
+#   dist/helixedge_1.0.0_amd64.deb        (Debian/Ubuntu installer)
+#   dist/helixedge-1.0.0-linux-x64.tar.gz  (Portable archive)
+
+# Install .deb:
+sudo dpkg -i dist/helixedge_1.0.0_amd64.deb
+
+# Run portable:
+tar xzf dist/helixedge-1.0.0-linux-x64.tar.gz
+cd helixedge-1.0.0-linux-x64 && ./run_helixedge.sh
+```
+
+#### Windows (.exe installer or portable .zip)
+```bat
+packaging\windows\build_windows.bat
+
+:: Outputs (if Inno Setup available):
+::   dist\HelixEdge_Setup_1.0.0.exe
+:: Otherwise:
+::   dist\HelixEdge_1.0.0_win64_portable.zip
+```
+
+### Branding
+
+All screens and the PDF report use the official HelixEdge DNA helix logo (`assets/images/logo.png`). The logo appears in:
+- Boot screen (72×72)
+- All header bars (24×24)
+- PDF report header and title block (16×16 / 36×36)
+
+### Current Status
+
+| Milestone | Status |
+|-----------|--------|
+| Boot → Dashboard flow | ✅ Stable |
+| Hardware USB detection | ✅ Real probe (Oxford Nanopore vendor IDs) |
+| Sequencing engine (simulated) | ✅ 3.2s finite engine with live results |
+| Post-run results screen | ✅ Summary stats + full table + PDF actions |
+| PDF export (silent file save) | ✅ No OS print dialog crashes |
+| History ledger + reprint | ✅ SQLite-backed |
+| Multi-run stability | ✅ No crash on consecutive runs |
+| Linux release build | ✅ Verified |
+| Windows release build | 🔲 Untested (script ready) |
+
+---
+
 ## Why HelixEdge Exists
 
 In low-resource clinical environments, diagnostics often depend on delayed lab workflows or empirical prescribing. HelixEdge gives clinicians and lab teams a way to make faster, local decisions from sequencing data — without any internet connection required.

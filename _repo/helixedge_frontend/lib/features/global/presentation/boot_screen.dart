@@ -128,11 +128,12 @@ class _BootScreenState extends ConsumerState<BootScreen> {
               children: [
                 // Logo Section
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 72,
+                  height: 72,
                   margin: const EdgeInsets.only(bottom: 24.0),
-                  child: CustomPaint(
-                    painter: HexagonLogoPainter(color: HelixColors.primary),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
                   ),
                 ),
 

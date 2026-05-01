@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -106,25 +107,45 @@ class PdfExportService {
     required BatchReportMetadata metadata,
     required List<BarcodeResult> results,
   }) async {
+    // Load logo from assets for PDF embedding
+    pw.MemoryImage? logoImage;
+    try {
+      final logoBytes = await rootBundle.load('assets/images/logo.png');
+      logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
+    } catch (_) {
+      // Logo load failure is non-fatal — PDF renders without it
+    }
+
     final pdf = pw.Document();
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
-        header: (context) => _buildPageHeader(context),
+        header: (context) => _buildPageHeader(context, logoImage: logoImage),
         footer: (context) => _buildPageFooter(context, metadata),
         build: (context) => [
-          // Title
-          pw.Center(
-            child: pw.Text(
-              'HELIXEDGE: MULTIPLEXED GENOMIC SURVEILLANCE MASTER BATCH REPORT',
-              style: pw.TextStyle(
-                fontSize: 14,
-                fontWeight: pw.FontWeight.bold,
+          // Title with logo
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.center,
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: [
+              if (logoImage != null)
+                pw.Padding(
+                  padding: const pw.EdgeInsets.only(right: 12),
+                  child: pw.Image(logoImage, width: 36, height: 36),
+                ),
+              pw.Expanded(
+                child: pw.Text(
+                  'HELIXEDGE: MULTIPLEXED GENOMIC SURVEILLANCE\nMASTER BATCH REPORT',
+                  style: pw.TextStyle(
+                    fontSize: 13,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                  textAlign: pw.TextAlign.center,
+                ),
               ),
-              textAlign: pw.TextAlign.center,
-            ),
+            ],
           ),
           pw.SizedBox(height: 20),
 
@@ -207,19 +228,27 @@ class PdfExportService {
   // =========================================================================
   // Page Header / Footer
   // =========================================================================
-  pw.Widget _buildPageHeader(pw.Context context) {
+  pw.Widget _buildPageHeader(pw.Context context, {pw.MemoryImage? logoImage}) {
     return pw.Container(
       margin: const pw.EdgeInsets.only(bottom: 16),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text(
-            'HELIXEDGE',
-            style: pw.TextStyle(
-              fontSize: 10,
-              fontWeight: pw.FontWeight.bold,
-              color: PdfColors.grey700,
-            ),
+          pw.Row(
+            children: [
+              if (logoImage != null) ...[  
+                pw.Image(logoImage, width: 16, height: 16),
+                pw.SizedBox(width: 6),
+              ],
+              pw.Text(
+                'HELIXEDGE',
+                style: pw.TextStyle(
+                  fontSize: 10,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ],
           ),
           pw.Text(
             'CONFIDENTIAL - CLINICAL USE ONLY',

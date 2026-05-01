@@ -127,10 +127,10 @@ class _IngestionScreenState extends ConsumerState<IngestionScreen> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.science_outlined,
-                color: HelixColors.deepSlate,
-                size: 20,
+              Image.asset(
+                'assets/images/logo.png',
+                width: 24,
+                height: 24,
               ),
               const SizedBox(width: 12),
               Text(

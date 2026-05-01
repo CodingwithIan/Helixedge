@@ -76,8 +76,8 @@ chmod +x "${DEB_ROOT}/usr/bin/${APP_NAME}"
 cp "${SCRIPT_DIR}/helixedge.desktop" "${DEB_ROOT}/usr/share/applications/"
 
 # If an icon exists, copy it; otherwise create a placeholder
-if [ -f "${PROJECT_ROOT}/assets/icon.png" ]; then
-    cp "${PROJECT_ROOT}/assets/icon.png" \
+if [ -f "${PROJECT_ROOT}/assets/images/logo.png" ]; then
+    cp "${PROJECT_ROOT}/assets/images/logo.png" \
        "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/helixedge.png"
 fi
 

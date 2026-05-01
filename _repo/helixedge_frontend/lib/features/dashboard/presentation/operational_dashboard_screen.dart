@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../shared/app_theme.dart';
 import '../../../shared/database_service.dart';
 import '../../../shared/engine_service.dart';
@@ -30,6 +31,12 @@ class _OperationalDashboardScreenState
   DateTime? _runStartTime;
   bool _isCompletionRunning = false;
 
+  // Completed run data — populated when engine finishes, shown on results screen
+  List<BarcodeResult>? _completedResults;
+  BatchReportMetadata? _completedMetadata;
+  String? _completedBatchUuid;
+  String? _completedExecutionMode;
+
   @override
   void dispose() {
     _clinicController.dispose();
@@ -42,10 +49,9 @@ class _OperationalDashboardScreenState
     final hwState = ref.watch(hardwareTelemetryProvider);
     final preRun = ref.watch(preRunIngestionProvider);
     final isRunActive = hwState == HwState.hwStateActive;
+    final isRunCompleted = hwState == HwState.hwStateCompleted;
 
-    // -----------------------------------------------------------------
     // Listen for active → completed transition.
-    // -----------------------------------------------------------------
     ref.listen<HwState>(hardwareTelemetryProvider, (previous, next) {
       if (previous == HwState.hwStateActive &&
           next == HwState.hwStateCompleted &&
@@ -54,23 +60,29 @@ class _OperationalDashboardScreenState
       }
     });
 
+    // Determine which view to show
+    Widget body;
+    if (isRunCompleted && _completedResults != null) {
+      body = _buildResultsScreen(context);
+    } else if (isRunActive) {
+      body = _buildActiveRunDashboard(context);
+    } else {
+      body = _buildPreRunForm(context, preRun);
+    }
+
     return Scaffold(
       backgroundColor: HelixColors.clinicalOffWhite,
       body: Column(
         children: [
           _buildHeader(context, hwState),
-          Expanded(
-            child: isRunActive
-                ? _buildActiveRunDashboard(context)
-                : _buildPreRunForm(context, preRun),
-          ),
+          Expanded(child: body),
         ],
       ),
     );
   }
 
   // ==========================================================================
-  // Run completion handler — saves PDF, persists to SQLite, resets state
+  // Run completion handler — prepares data for the results screen
   // ==========================================================================
   Future<void> _onRunCompleted() async {
     if (_isCompletionRunning) return;
@@ -78,7 +90,6 @@ class _OperationalDashboardScreenState
 
     try {
       final preRun = ref.read(preRunIngestionProvider);
-      final pdfService = ref.read(pdfExportServiceProvider);
       final dbService = ref.read(databaseServiceProvider);
       final now = DateTime.now();
       final batchUuid = preRun.batchUuid ?? 'UNKNOWN';
@@ -101,13 +112,6 @@ class _OperationalDashboardScreenState
         results = await dbService.getBarcodeResultsForBatch(batchUuid);
       } catch (_) {}
 
-      // Compute summary counts
-      final positiveCount = results.where((r) => r.isPositive).length;
-      final criticalCount = results
-          .expand((r) => r.amrMarkersArray)
-          .where((a) => a.isCritical)
-          .length;
-
       // Build metadata
       final metadata = BatchReportMetadata(
         batchUuid: batchUuid,
@@ -118,22 +122,14 @@ class _OperationalDashboardScreenState
         operatorId: preRun.operatorId,
       );
 
-      // 2. Save PDF report to file
-      try {
-        final appDir = await getApplicationDocumentsDirectory();
-        final pdfDir = Directory('${appDir.path}/helixedge_reports');
-        if (!pdfDir.existsSync()) {
-          pdfDir.createSync(recursive: true);
-        }
-        final pdfPath = '${pdfDir.path}/HelixEdge_BatchReport_$batchUuid.pdf';
-        await pdfService.savePdfToFile(
-          filePath: pdfPath,
-          metadata: metadata,
-          results: results,
-        );
-      } catch (_) {}
+      // Compute summary counts
+      final positiveCount = results.where((r) => r.isPositive).length;
+      final criticalCount = results
+          .expand((r) => r.amrMarkersArray)
+          .where((a) => a.isCritical)
+          .length;
 
-      // 3. Persist batch run record to SQLite
+      // 2. Persist batch run record to SQLite
       try {
         await ref.read(historyLedgerProvider.notifier).addRecord(
           BatchRunRecord(
@@ -155,26 +151,14 @@ class _OperationalDashboardScreenState
         );
       } catch (_) {}
 
-      // 4. Schedule state reset after current frame to avoid rebuild cascade
+      // 3. Store results for the results screen (don't auto-save PDF)
       if (mounted) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          ref.read(liveResultsProvider.notifier).clear();
-          ref
-              .read(hardwareTelemetryProvider.notifier)
-              .setHwState(HwState.hwStateReady);
-          _clinicController.clear();
-          _operatorController.clear();
-          _runStartTime = null;
+        setState(() {
+          _completedResults = results;
+          _completedMetadata = metadata;
+          _completedBatchUuid = batchUuid;
+          _completedExecutionMode = executionMode;
           _isCompletionRunning = false;
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Batch $batchUuid completed. PDF saved. Record persisted.'),
-              backgroundColor: HelixColors.emerald,
-              duration: const Duration(seconds: 4),
-            ),
-          );
         });
       } else {
         _isCompletionRunning = false;
@@ -182,6 +166,620 @@ class _OperationalDashboardScreenState
     } catch (e) {
       _isCompletionRunning = false;
     }
+  }
+
+  // ==========================================================================
+  // User action: Save PDF with file picker
+  // ==========================================================================
+  Future<void> _savePdfAs() async {
+    if (_completedMetadata == null || _completedResults == null) return;
+
+    final pdfService = ref.read(pdfExportServiceProvider);
+    final defaultName = 'HelixEdge_BatchReport_${_completedBatchUuid ?? "report"}';
+
+    // 1. Show filename dialog
+    final filenameController = TextEditingController(text: '$defaultName.pdf');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Batch Report PDF'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Enter a filename for the report:',
+              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                color: HelixColors.slate500,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: filenameController,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                hintText: 'report.pdf',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.clear, size: 16),
+                  onPressed: () => filenameController.clear(),
+                ),
+              ),
+              style: const TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.folder_open, size: 16),
+            label: const Text('Choose Location'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: HelixColors.primary,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    // 2. Pick directory
+    try {
+      final dirPath = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Select save location',
+      );
+
+      if (dirPath != null) {
+        var filename = filenameController.text.trim();
+        if (filename.isEmpty) filename = '$defaultName.pdf';
+        if (!filename.endsWith('.pdf')) filename = '$filename.pdf';
+
+        final filePath = '$dirPath/$filename';
+        final saved = await pdfService.savePdfToFile(
+          filePath: filePath,
+          metadata: _completedMetadata!,
+          results: _completedResults!,
+        );
+        if (mounted && saved) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('PDF saved to: $filePath'),
+              backgroundColor: HelixColors.emerald,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to save PDF. Please try again.'),
+            backgroundColor: HelixColors.softenedCrimson,
+          ),
+        );
+      }
+    }
+    filenameController.dispose();
+  }
+
+  // ==========================================================================
+  // User action: Quick save to Documents
+  // ==========================================================================
+  Future<void> _quickSavePdf() async {
+    if (_completedMetadata == null || _completedResults == null) return;
+
+    final pdfService = ref.read(pdfExportServiceProvider);
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final pdfDir = Directory('${appDir.path}/helixedge_reports');
+      if (!pdfDir.existsSync()) {
+        pdfDir.createSync(recursive: true);
+      }
+      final pdfPath = '${pdfDir.path}/HelixEdge_BatchReport_${_completedBatchUuid}.pdf';
+      final saved = await pdfService.savePdfToFile(
+        filePath: pdfPath,
+        metadata: _completedMetadata!,
+        results: _completedResults!,
+      );
+      if (mounted && saved) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('PDF saved to: $pdfPath'),
+            backgroundColor: HelixColors.emerald,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  // ==========================================================================
+  // User action: Start a new run (reset state)
+  // ==========================================================================
+  void _startNewRun() {
+    setState(() {
+      _completedResults = null;
+      _completedMetadata = null;
+      _completedBatchUuid = null;
+      _completedExecutionMode = null;
+      _runStartTime = null;
+    });
+    ref.read(liveResultsProvider.notifier).clear();
+    _clinicController.clear();
+    _operatorController.clear();
+    ref
+        .read(hardwareTelemetryProvider.notifier)
+        .setHwState(HwState.hwStateReady);
+  }
+
+  // ==========================================================================
+  // Results Screen — shown after sequencing completes
+  // ==========================================================================
+  Widget _buildResultsScreen(BuildContext context) {
+    final results = _completedResults ?? [];
+    final positiveCount = results.where((r) => r.isPositive).length;
+    final negativeCount = results.length - positiveCount;
+    final criticalCount = results
+        .expand((r) => r.amrMarkersArray)
+        .where((a) => a.isCritical)
+        .length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Completion Banner ──
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: HelixColors.emerald.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: HelixColors.emerald.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: HelixColors.emerald.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_outline,
+                    color: HelixColors.emerald,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SEQUENCING RUN COMPLETE',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: HelixColors.emerald,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Batch ${_completedBatchUuid ?? "N/A"} • ${_completedExecutionMode ?? "Triage"} Mode • ${results.length} barcodes processed',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: HelixColors.deepSlate,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ── Summary Statistics ──
+          Row(
+            children: [
+              _buildStatCard(
+                context,
+                label: 'Total Barcodes',
+                value: '${results.length}',
+                icon: Icons.qr_code_2,
+                color: HelixColors.primary,
+              ),
+              const SizedBox(width: 16),
+              _buildStatCard(
+                context,
+                label: 'Pathogens Detected',
+                value: '$positiveCount',
+                icon: Icons.coronavirus_outlined,
+                color: positiveCount > 0
+                    ? HelixColors.softenedCrimson
+                    : HelixColors.emerald,
+              ),
+              const SizedBox(width: 16),
+              _buildStatCard(
+                context,
+                label: 'Negative / Clean',
+                value: '$negativeCount',
+                icon: Icons.verified_outlined,
+                color: HelixColors.emerald,
+              ),
+              const SizedBox(width: 16),
+              _buildStatCard(
+                context,
+                label: 'Critical AMR',
+                value: '$criticalCount',
+                icon: Icons.warning_amber,
+                color: criticalCount > 0
+                    ? HelixColors.softenedCrimson
+                    : HelixColors.slate400,
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+
+          // ── Results Table ──
+          _buildSectionLabel(context, 'BARCODE RESULTS'),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: HelixColors.slate200),
+            ),
+            child: Column(
+              children: [
+                // Table header
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20, vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: HelixColors.slate50,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(12),
+                    ),
+                    border: const Border(
+                      bottom: BorderSide(color: HelixColors.slate200),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _tableHeader(context, 'BARCODE ID', flex: 2),
+                      _tableHeader(context, 'PATHOGEN', flex: 3),
+                      _tableHeader(context, 'CONFIDENCE', flex: 1),
+                      _tableHeader(context, 'AMR MARKERS', flex: 3),
+                      _tableHeader(context, 'DIRECTIVE', flex: 3),
+                      _tableHeader(context, 'STATUS', flex: 1),
+                    ],
+                  ),
+                ),
+                // Rows
+                if (results.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'No barcode results recorded for this batch.',
+                      style: TextStyle(
+                        color: HelixColors.slate400,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  )
+                else
+                  ...results.map((r) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: r.isPositive
+                          ? HelixColors.softenedCrimson.withValues(alpha: 0.03)
+                          : Colors.white,
+                      border: const Border(
+                        bottom: BorderSide(
+                          color: HelixColors.slate200, width: 0.5,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            r.barcodeIdentifier,
+                            style: const TextStyle(
+                              fontFamily: 'JetBrains Mono',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: HelixColors.deepSlate,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            r.primaryPathogenName,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: r.isPositive
+                                  ? HelixColors.softenedCrimson
+                                  : HelixColors.emerald,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: Text(
+                            '${r.pathogenConfidencePct.toStringAsFixed(0)}%',
+                            style: const TextStyle(
+                              fontFamily: 'JetBrains Mono',
+                              fontSize: 11,
+                              color: HelixColors.deepSlate,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Wrap(
+                            spacing: 4,
+                            children: r.amrMarkersArray.map((a) =>
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: a.isCritical
+                                      ? HelixColors.softenedCrimson
+                                          .withValues(alpha: 0.1)
+                                      : HelixColors.slate200,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  a.isCritical
+                                      ? '[CRITICAL] ${a.name}'
+                                      : a.name,
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                    color: a.isCritical
+                                        ? HelixColors.softenedCrimson
+                                        : HelixColors.slate500,
+                                  ),
+                                ),
+                              ),
+                            ).toList(),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            r.clinicalDirectiveText,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontStyle: FontStyle.italic,
+                              color: HelixColors.slate500,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                          ),
+                        ),
+                        Expanded(
+                          flex: 1,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: r.isPositive
+                                  ? HelixColors.softenedCrimson
+                                      .withValues(alpha: 0.1)
+                                  : HelixColors.emerald.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              r.isPositive ? 'POS' : 'NEG',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'JetBrains Mono',
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: r.isPositive
+                                    ? HelixColors.softenedCrimson
+                                    : HelixColors.emerald,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          // ── Action Buttons ──
+          _buildSectionLabel(context, 'REPORT ACTIONS'),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              // Save PDF As...
+              Expanded(
+                child: _buildActionButton(
+                  context,
+                  icon: Icons.save_as_outlined,
+                  label: 'Save PDF As...',
+                  description: 'Choose filename and location',
+                  color: HelixColors.primary,
+                  onTap: _savePdfAs,
+                ),
+              ),
+              const SizedBox(width: 16),
+              // Quick Save
+              Expanded(
+                child: _buildActionButton(
+                  context,
+                  icon: Icons.download_outlined,
+                  label: 'Quick Save',
+                  description: 'Save to Documents/helixedge_reports/',
+                  color: HelixColors.emerald,
+                  onTap: _quickSavePdf,
+                ),
+              ),
+              const SizedBox(width: 16),
+              // View History
+              Expanded(
+                child: _buildActionButton(
+                  context,
+                  icon: Icons.history,
+                  label: 'View History',
+                  description: 'Open the Clinical History Ledger',
+                  color: HelixColors.slate500,
+                  onTap: () => context.go('/history'),
+                ),
+              ),
+              const SizedBox(width: 16),
+              // Start New Run
+              Expanded(
+                child: _buildActionButton(
+                  context,
+                  icon: Icons.replay,
+                  label: 'Start New Run',
+                  description: 'Reset and begin a new sequencing batch',
+                  color: HelixColors.clinicalAmber,
+                  onTap: _startNewRun,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: HelixColors.slate200),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: HelixColors.slate500,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 10,
+                      letterSpacing: 0.3,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required String description,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: HelixColors.slate200),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: HelixColors.deepSlate,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: HelixColors.slate400,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   // ==========================================================================
@@ -201,10 +799,10 @@ class _OperationalDashboardScreenState
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.science_outlined,
-                color: HelixColors.deepSlate,
-                size: 20,
+              Image.asset(
+                'assets/images/logo.png',
+                width: 24,
+                height: 24,
               ),
               const SizedBox(width: 12),
               GestureDetector(
